@@ -275,7 +275,7 @@ const mName=m=>m?`${m.nachname||''}, ${m.vorname||''}`.replace(/^, |, $/,''):'Un
 const byName=(a,b)=>mName(a).localeCompare(mName(b),'de');
 const memberById=id=>S.members.find(m=>m.id===id);
 const opts=(arr,sel,all)=>(all?`<option value="">${esc(all)}</option>`:'')+arr.map(v=>`<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
-const years=(arr,f)=>{const s=new Set([thisYear]);arr.forEach(x=>{const y=String(x[f]||'').slice(0,4);if(/^\d{4}$/.test(y))s.add(y)});return [...s].sort().reverse()};
+const years=(arr,f)=>{const s=new Set([String(+thisYear-1),thisYear,String(+thisYear+1)]);arr.forEach(x=>{const y=String(x[f]||'').slice(0,4);if(/^\d{4}$/.test(y))s.add(y)});return [...s].sort().reverse()};
 
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)}
 
