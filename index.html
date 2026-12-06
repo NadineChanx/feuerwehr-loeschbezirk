@@ -103,6 +103,13 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
 pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}
 .sched li{grid-template-columns:4.5em minmax(0,1fr)}.sched li>.tools{grid-column:2}.hb{grid-template-columns:minmax(0,7em) minmax(0,1fr) 2.5em}.tin svg{width:46px;height:54px}}
+.ds{display:grid;grid-template-columns:minmax(0,11em) 6.5em 6.5em minmax(0,1fr) 44px;gap:6px;align-items:center;margin-bottom:6px}.ds input{min-height:38px;padding:5px 7px;font-size:15px}
+@media(max-width:600px){.ds{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-bottom:8px;border-bottom:1px solid var(--line)}}
+#printSheet{display:none}
+.ps{color:#111;font-size:14px}.ps .sh{display:flex;gap:16px;align-items:center;border-bottom:4px solid #e2001a;padding-bottom:10px}.ps .sh svg{width:54px;height:63px;flex:none}.ps h2{font-size:28px;color:#111}.ps .sh p{margin:2px 0 0;color:#444}
+.ps .stripe{height:8px;background:repeating-linear-gradient(-55deg,#1d4fc4 0 10px,#e2001a 10px 15px,#fff 15px 25px,#e2001a 25px 30px);margin:6px 0 14px}
+.ps table{width:100%;border-collapse:collapse}.ps th{text-align:left;border-bottom:2px solid #111;padding:6px 8px;color:#333}.ps td{border-bottom:1px solid #bbb;padding:9px 8px;vertical-align:top;color:#111}.ps td.sig{width:28%}.ps .fuss{margin-top:14px;white-space:pre-wrap}.ps .stand{margin-top:10px;font-size:12px;color:#666}
+@media print{@page{size:A4;margin:12mm}body.printing>*:not(#printSheet){display:none!important}body.printing #printSheet{display:block}.ps tr{break-inside:avoid}}
 @media(prefers-reduced-motion:no-preference){section{animation:in .25s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 #auth{min-height:70vh;display:grid;place-items:center;padding:24px}#auth[hidden],.who[hidden]{display:none}
 #auth form{width:min(420px,100%);display:grid;gap:14px}
@@ -230,6 +237,9 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 <div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT"></h2><form id="dlgF"></form></div></div>
 <div class="ov" id="rd" hidden><div class="dlg reader" role="dialog" aria-modal="true"><div class="bar" style="margin:0"><h3 id="rdT"></h3><div class="tools"><a class="btn" id="rdA" target="_blank" rel="noopener">In neuem Fenster öffnen</a><button data-act="closeRd">Schließen</button></div></div><iframe id="rdF" title="Dokument"></iframe></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
+<div id="printSheet"></div>
+<datalist id="mNames"></datalist>
+<datalist id="dsAufg"><option value="Aufbau"><option value="Abbau"><option value="Theke"><option value="Kasse"><option value="Grill"><option value="Küche"><option value="Kuchenbuffet"><option value="Einlass"><option value="Parkplatz"><option value="Brandsicherheitswache"><option value="Kinderprogramm"></datalist>
 
 <script>
 {
@@ -503,28 +513,41 @@ function eventForm(e={}){
   <div class="grid"><label>Name<input name="titel" required value="${esc(e.titel)}" placeholder="z. B. Fasching, Tag der offenen Tür"></label><label>Datum<input type="date" name="datum" required value="${esc(e.datum||today)}"></label><label>Uhrzeit<input type="time" name="zeit" value="${esc(e.zeit)}"></label></div>
   <div class="grid"><label>Ort<input name="ort" value="${esc(e.ort)}"></label><label>Verantwortlich<input name="verantw" value="${esc(e.verantw)}"></label></div>
   <label>Beschreibung &amp; Planung<textarea name="beschreibung" rows="3" placeholder="Was ist geplant, wer macht was, Aufgaben …">${esc(e.beschreibung)}</textarea></label>
+  <div><label style="margin-bottom:6px">Dienstliste (wer macht wann was)</label><div id="dsList">${(e.dienste||[]).map(dsRow).join('')}</div>
+  <div class="tools"><button type="button" class="sm" data-act="dsAdd">+ Dienst</button>${e.id&&(e.dienste||[]).length?`<button type="button" class="sm" data-act="dsPrint" data-id="${esc(e.id)}">Dienstliste drucken</button>`:''}<span class="small mute">Mehrere Namen mit Komma trennen. Auch Helfer, die keine Mitglieder sind.</span></div></div>
   <div><label style="margin-bottom:6px">Einnahmen &amp; Ausgaben</label><div id="bkList">${bs.map(bkRow).join('')}</div>
   <div class="tools"><button type="button" class="sm" data-act="bkAdd">+ Posten</button><span class="small mute" id="bkSum"></span></div></div>
   <label>Notizen &amp; Fazit<textarea name="notiz" rows="3" placeholder="Was lief gut, was beim nächsten Mal anders …">${esc(e.notiz)}</textarea></label>`,
   async f=>{const typ=f.getAll('b_typ'),text=f.getAll('b_text'),bet=f.getAll('b_betrag'),dat=f.getAll('b_datum');
     const buchungen=typ.map((t,i)=>({typ:t,text:text[i].trim(),betrag:Math.round(Math.abs(parseFloat(String(bet[i]).replace(',','.'))||0)*100)/100,datum:dat[i]||''})).filter(b=>b.text||b.betrag);
-    await save('events',e.id,{titel:f.get('titel').trim(),datum:f.get('datum'),zeit:f.get('zeit')||null,ort:f.get('ort'),verantw:f.get('verantw'),beschreibung:f.get('beschreibung'),notiz:f.get('notiz'),buchungen});toast('Event gespeichert')},
+    const da=f.getAll('d_aufg'),dv=f.getAll('d_von'),db=f.getAll('d_bis'),dn=f.getAll('d_namen');
+    const dienste=da.map((a,i)=>({aufgabe:a.trim(),von:dv[i]||'',bis:db[i]||'',namen:dn[i].trim()})).filter(d=>d.aufgabe||d.namen);
+    const row={titel:f.get('titel').trim(),datum:f.get('datum'),zeit:f.get('zeit')||null,ort:f.get('ort'),verantw:f.get('verantw'),beschreibung:f.get('beschreibung'),notiz:f.get('notiz'),buchungen};
+    if(dienste.length||(e.dienste||[]).length)row.dienste=dienste;
+    try{await save('events',e.id,row)}catch(err){if(/dienste/.test(err.message))throw new Error('Die Datenbank kennt die Dienstliste noch nicht. Bitte das SQL-Update ausführen.');throw err}toast('Event gespeichert')},
   e.id&&(()=>confirmDlg(`Event „${e.titel}“ samt Einnahmen und Ausgaben löschen?`,()=>del('events',e.id))),'Speichern',true);
   bkSum();
 }
+function dsRow(d={}){return `<div class="ds"><input name="d_aufg" list="dsAufg" placeholder="Aufgabe, z. B. Theke" value="${esc(d.aufgabe)}" aria-label="Aufgabe"><input name="d_von" type="time" value="${esc(d.von)}" aria-label="von"><input name="d_bis" type="time" value="${esc(d.bis)}" aria-label="bis"><input name="d_namen" list="mNames" placeholder="Namen" value="${esc(d.namen)}" aria-label="Personen"><button type="button" class="sm" data-act="dsDel" aria-label="Dienst entfernen">✕</button></div>`}
+function printDienste(e){const ds=[...(e.dienste||[])].sort((a,b)=>(a.von||'99').localeCompare(b.von||'99'));const logo=document.querySelector('.tin svg')?.outerHTML||'';
+  $('#printSheet').innerHTML=`<div class="ps"><div class="sh">${logo}<div><h2>Dienstliste: ${esc(e.titel)}</h2><p>${fd(e.datum)}${e.zeit?', '+esc(e.zeit)+' Uhr':''}${e.ort?' · '+esc(e.ort):''}${e.verantw?' · Verantwortlich: '+esc(e.verantw):''}</p></div></div><div class="stripe"></div>
+  <table><thead><tr><th>Aufgabe</th><th>Zeit</th><th>Wer</th><th>Bemerkung / Unterschrift</th></tr></thead><tbody>${ds.map(d=>`<tr><td><b>${esc(d.aufgabe)}</b></td><td style="white-space:nowrap">${esc(d.von||'')}${d.bis?' – '+esc(d.bis):''}${d.von||d.bis?' Uhr':''}</td><td>${esc(d.namen||'')}</td><td class="sig"></td></tr>`).join('')}${Array.from({length:3},()=>'<tr><td>&nbsp;</td><td></td><td></td><td class="sig"></td></tr>').join('')}</tbody></table>
+  <div class="fuss">${esc(S.set.name||DEF.name)}</div><div class="stand">Stand: ${fd(today)}</div></div>`;
+  document.body.classList.add('printing');addEventListener('afterprint',()=>document.body.classList.remove('printing'),{once:true});setTimeout(()=>window.print(),50)}
 function bkSum(){const el=$('#bkSum');if(!el)return;let ein=0,aus=0;$('#dlgF').querySelectorAll('.bk').forEach(r=>{const v=Math.abs(parseFloat(r.querySelector('[name=b_betrag]').value)||0);if(r.querySelector('[name=b_typ]').value==='ein')ein+=v;else aus+=v});
   el.textContent=`Einnahmen ${eur(ein)} · Ausgaben ${eur(aus)} · Ergebnis ${eur(ein-aus)}`}
 $('#dlgF').addEventListener('input',e=>{if(e.target.closest('.bk'))bkSum()});
 function evDetail(e){const s=evSum(e);
   openDlg(e.titel,`<dl class="facts"><dt>Wann</dt><dd>${fd(e.datum)}${e.zeit?', '+esc(e.zeit)+' Uhr':''}</dd><dt>Ort</dt><dd>${esc(e.ort||'–')}</dd><dt>Verantwortlich</dt><dd>${esc(e.verantw||'–')}</dd><dt>Planung</dt><dd style="white-space:pre-wrap">${esc(e.beschreibung||'–')}</dd></dl>
   ${(e.buchungen||[]).length?`<table><thead><tr><th>Posten</th><th class="n">Betrag</th></tr></thead><tbody>${e.buchungen.map(b=>`<tr><td>${esc(b.text)}${b.datum?` <span class="small mute">${fds(b.datum)}</span>`:''}</td><td class="n money ${b.typ==='ein'?'plus':'minus'}">${b.typ==='ein'?'+':'−'} ${eur(b.betrag)}</td></tr>`).join('')}<tr><td><b>Ergebnis</b></td><td class="n money"><b>${eur(s.saldo)}</b></td></tr></tbody></table>`:''}
+  ${(e.dienste||[]).length?`<h3 style="margin-top:8px">Dienstliste</h3><table><tbody>${e.dienste.map(d=>`<tr><td><b>${esc(d.aufgabe)}</b></td><td class="n">${esc(d.von||'')}${d.bis?' – '+esc(d.bis):''}</td><td>${esc(d.namen||'')}</td></tr>`).join('')}</tbody></table><p><button type="button" class="sm" data-act="dsPrint" data-id="${esc(e.id)}">Dienstliste drucken</button></p>`:''}
   <dl class="facts"><dt>Notizen</dt><dd style="white-space:pre-wrap">${esc(e.notiz||'–')}</dd></dl>`,null)}
-function renderEvents(){
+function renderEvents(){$('#mNames').innerHTML=S.members.filter(m=>m.aktiv!==false).sort(byName).map(m=>`<option value="${esc((m.vorname||'')+' '+(m.nachname||''))}">`).join('');
   const y=$('#vYear').value;const all=S.events.filter(e=>String(e.datum).startsWith(y));
   const up=all.filter(e=>e.datum>=today).sort((a,b)=>a.datum.localeCompare(b.datum)),past=all.filter(e=>e.datum<today).sort((a,b)=>b.datum.localeCompare(a.datum));
   const tot=all.reduce((t,e)=>{const s=evSum(e);t.ein+=s.ein;t.aus+=s.aus;return t},{ein:0,aus:0});
   $('#vKpis').innerHTML=`<div class="kpi"><b>${up.length}</b><span>anstehende Events</span></div><div class="kpi"><b class="money">${eur(tot.ein)}</b><span>Einnahmen ${esc(y)}</span></div><div class="kpi"><b class="money">${eur(tot.aus)}</b><span>Ausgaben ${esc(y)}</span></div><div class="kpi"><b class="money ${tot.ein-tot.aus<0?'minus':''}">${eur(tot.ein-tot.aus)}</b><span>Ergebnis ${esc(y)}</span></div>`;
-  const card=e=>{const s=evSum(e);return `<div class="ev${e.datum<today?' past':''}" data-ev="${esc(e.id)}" tabindex="0" role="button"><div class="sched"><div class="d">${fds(e.datum)}<small>${WD[pd(e.datum).getDay()]}${e.zeit?' '+esc(e.zeit):''}</small></div></div><div><h3>${esc(e.titel)}</h3><span class="small mute">${[e.ort,e.verantw&&('Verantwortlich: '+e.verantw)].filter(Boolean).map(esc).join(' · ')}</span>${e.beschreibung?`<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(String(e.beschreibung).slice(0,220))}${String(e.beschreibung).length>220?' …':''}</p>`:''}</div><div class="money n">${(e.buchungen||[]).length?`<span class="plus">+ ${eur(s.ein)}</span><br><span class="minus">− ${eur(s.aus)}</span><br><b>${eur(s.saldo)}</b>`:'<span class="small mute">keine Posten</span>'}</div></div>`};
+  const card=e=>{const s=evSum(e);return `<div class="ev${e.datum<today?' past':''}" data-ev="${esc(e.id)}" tabindex="0" role="button"><div class="sched"><div class="d">${fds(e.datum)}<small>${WD[pd(e.datum).getDay()]}${e.zeit?' '+esc(e.zeit):''}</small></div></div><div><h3>${esc(e.titel)}</h3><span class="small mute">${[e.ort,e.verantw&&('Verantwortlich: '+e.verantw)].filter(Boolean).map(esc).join(' · ')}</span>${e.beschreibung?`<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(String(e.beschreibung).slice(0,220))}${String(e.beschreibung).length>220?' …':''}</p>`:''}</div><div class="money n">${(e.buchungen||[]).length?`<span class="plus">+ ${eur(s.ein)}</span><br><span class="minus">− ${eur(s.aus)}</span><br><b>${eur(s.saldo)}</b>`:'<span class="small mute">keine Posten</span>'}${(e.dienste||[]).length?`<br><button class="sm" data-act="dsPrint" data-id="${esc(e.id)}" style="margin-top:6px">Dienstliste drucken</button>`:''}</div></div>`};
   $('#vList').innerHTML=(up.length?`<h3 style="margin:6px 0 12px">Anstehend</h3>${up.map(card).join('')}`:'')+(past.length?`<h3 style="margin:22px 0 12px">Vergangen</h3>${past.map(card).join('')}`:'')||`<div class="empty">Noch keine Events für ${esc(y)}. Lege z. B. Fasching, das Sommerfest oder den Tag der offenen Tür mit „+ Event“ an.</div>`;
 }
 
@@ -599,7 +622,7 @@ function onAct(e){
     const map={m:['members',memberForm],u:['uebungen',uebForm],t:['termine',terminForm],e:['einsaetze',einsatzForm],o:['dokumente',docForm]}[k];const x=S[map[0]].find(x=>x.id===id);if(x)map[1](x);return}
   if(t.dataset.plan){const p=S.termine.find(x=>x.id===t.dataset.plan);if(p)uebForm({datum:p.datum,zeit:p.zeit,titel:p.titel,art:cfg('arten').includes(p.art)?p.art:cfg('arten')[0],leitung:p.verantw,ort:p.ort,plan_id:p.id,dauer:2});return}
   if(t.dataset.delfile){const [c,id]=t.dataset.delfile.split(':');const f=S[c].find(x=>x.id===id);if(f)confirmDlg(`„${f.titel||f.name}“ endgültig löschen?`,async()=>{if(f.pfad){await sb.storage.from(BUCKET).remove([f.pfad])}await del(c,id);toast('Gelöscht')});return}
-  ({newMember:()=>memberForm(),newUeb:()=>uebForm(),impPdf:()=>$('#impFile').click(),newTermin:()=>terminForm(),bulkPlan,newEinsatz:()=>einsatzForm(),newDoc:()=>docForm(),newEvent:()=>eventForm(),bkAdd:()=>{$('#bkList').insertAdjacentHTML('beforeend',bkRow({datum:today}));$('#bkList .bk:last-child [name=b_text]').focus()},bkDel:()=>{t.closest('.bk').remove();bkSum()},
+  ({newMember:()=>memberForm(),newUeb:()=>uebForm(),impPdf:()=>$('#impFile').click(),newTermin:()=>terminForm(),bulkPlan,newEinsatz:()=>einsatzForm(),newDoc:()=>docForm(),newEvent:()=>eventForm(),dsAdd:()=>{$('#dsList').insertAdjacentHTML('beforeend',dsRow());$('#dsList .ds:last-child [name=d_aufg]').focus()},dsDel:()=>t.closest('.ds').remove(),dsPrint:()=>{const x=S.events.find(x=>x.id===t.dataset.id);if(x)printDienste(x)},bkAdd:()=>{$('#bkList').insertAdjacentHTML('beforeend',bkRow({datum:today}));$('#bkList .bk:last-child [name=b_text]').focus()},bkDel:()=>{t.closest('.bk').remove();bkSum()},
     closeDlg,closeRd,closeDetail:()=>{selMember=null;renderStats()},dlgDel:()=>dlgDelete&&dlgDelete(),
     pickAll:()=>{$('#dlgF').querySelectorAll('.pick label:not([hidden]) input').forEach(i=>i.checked=true);pickCount()},pickNone:()=>{$('#dlgF').querySelectorAll('.pick input').forEach(i=>i.checked=false);pickCount()}}[t.dataset.act]||(()=>{}))();
 }

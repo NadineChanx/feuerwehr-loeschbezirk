@@ -153,3 +153,6 @@ create policy "ändern" on public.events for update to authenticated using (publ
 create policy "löschen" on public.events for delete to authenticated using (public.darf_schreiben());
 grant select, insert, update, delete on public.events to authenticated;
 alter publication supabase_realtime add table public.events;
+
+-- Dienstliste pro Event
+alter table public.events add column if not exists dienste jsonb not null default '[]';
