@@ -12,19 +12,19 @@
 /* VOICE: sachlich, einsatzbereit, wie eine gute Wachen-Software.
    IDEA: die Einsatzleittafel der Wache, rot lackiert mit Warnmarkierung.
    PICTURE: die Arbeitslisten selbst, darüber ein rotes Fahrzeugband mit Warnstreifen.
-   COLOUR and TYPE: Brandweer-Stil: Signalrot, Weiß, fluoreszierendes Gelb im Battenburg-Muster; Archivo kräftig für Titel, Source Sans 3 für Text.
+   COLOUR and TYPE: Brandweer-Fahrzeug: Signalrot mit blau-weißer Schrägstreifung; Archivo kräftig für Titel, Source Sans 3 für Text.
    LAYOUT: rotes Kopfband, Reiter-Leiste, darunter je Bereich Werkzeugzeile und Liste. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#121314);--ink:light-dark(#1b1d20,#ecebe8);--mute:light-dark(#5d6168,#a3a7ad);
---line:light-dark(#e2e1de,#2c2e31);--card:light-dark(#f5f4f2,#1b1c1e);--red:#d4021d;--red2:light-dark(#b0001a,#ff4d5e);
---yel:#f2e500;--ok:light-dark(#1d7a3d,#5ccf83);--chip:light-dark(#efeeec,#26282b)}
+--line:light-dark(#e2e1de,#2c2e31);--card:light-dark(#f5f4f2,#1b1c1e);--red:#e2001a;--blue:#1d4fc4;--red2:light-dark(#b0001a,#ff4d5e);
+--yel:#1d4fc4;--ok:light-dark(#1d7a3d,#5ccf83);--chip:light-dark(#efeeec,#26282b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Archivo,"Source Sans 3",sans-serif;font-weight:800;letter-spacing:-.01em;line-height:1.05;margin:0;text-wrap:balance}
 h1{font-size:clamp(32px,5vw,52px)}h2{font-size:32px}h3{font-size:22px}
 .top{background:var(--red);color:#fff;position:relative}
-.top::after{content:"";display:block;height:24px;background:repeating-conic-gradient(var(--yel) 0 25%,var(--red) 0 50%) 0 0/64px 24px}
+.top::after{content:"";display:block;height:26px;background:repeating-linear-gradient(-55deg,var(--blue) 0 22px,var(--red) 22px 32px,#fff 32px 52px,var(--red) 52px 62px)}
 .tin{max-width:1240px;margin:auto;padding:22px max(5vw,16px) 18px;display:flex;gap:18px;align-items:center}
 .tin svg{width:58px;height:58px;flex:none}
 .tin small{display:block;font-size:15px;opacity:.85;font-weight:500}
@@ -40,7 +40,7 @@ button,.btn{font:600 16px "Source Sans 3",sans-serif;min-height:44px;padding:8px
 button.pri,.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
 button.pri:hover{background:#a00c24}button.sm{min-height:36px;padding:4px 10px;font-size:14px}
 button.danger{color:var(--red2);border-color:currentColor}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid light-dark(#1b1d20,var(--yel));outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid light-dark(var(--blue),#7fa2ff);outline-offset:2px}
 input,select,textarea{font:16px "Source Sans 3",sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
 textarea{min-height:90px;resize:vertical}
 label{display:block;font-weight:600;font-size:14px;color:var(--mute)}
@@ -89,7 +89,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
 .reader iframe{flex:1;border:0;background:#fff;border-radius:6px;margin-top:12px;width:100%}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1b1d20;color:#fff;padding:12px 18px;border-radius:6px;z-index:30;max-width:90vw}
 .toast[hidden]{display:none}
-.note{background:light-dark(#fff6cc,#3a3313);border-left:5px solid var(--yel);padding:10px 14px;border-radius:4px;margin-bottom:18px}
+.note{background:light-dark(#e8eefc,#16213d);border-left:5px solid var(--yel);padding:10px 14px;border-radius:4px;margin-bottom:18px}
 .note[hidden]{display:none}
 .doc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .doc .ic{width:44px;height:52px;background:var(--red);color:#fff;border-radius:4px;display:grid;place-items:center;font:700 13px Archivo}
@@ -104,7 +104,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header class="top"><div class="tin">
-<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#fff"/><path d="M32 9 C40 21 49 27 47 41 C45 51 39 56 32 56 C23 56 16 49 17 40 C18 32 24 29 24 21 C29 25 30 30 29 35 C34 29 35 20 32 9Z" fill="#d4021d"/><path d="M33 32 C36 38 40 41 39 47 C38 51 35 53 32 53 C28 53 25 50 26 46 C27 42 30 41 30 37 C32 39 32 41 32 43 C34 40 34 36 33 32Z" fill="#f2e500"/></svg>
+<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#fff"/><path d="M32 9 C40 21 49 27 47 41 C45 51 39 56 32 56 C23 56 16 49 17 40 C18 32 24 29 24 21 C29 25 30 30 29 35 C34 29 35 20 32 9Z" fill="#e2001a"/><path d="M33 32 C36 38 40 41 39 47 C38 51 35 53 32 53 C28 53 25 50 26 46 C27 42 30 41 30 37 C32 39 32 41 32 43 C34 40 34 36 33 32Z" fill="#1d4fc4"/></svg>
 <div><h1 id="lbName">Löschbezirk</h1><small id="lbSub">Verwaltung: Mitglieder, Dienste, Jahresplan, Einsätze und Dokumente</small></div>
 <div class="who" id="whoBox" hidden><span id="who"></span><br><button id="pwNew" type="button">Passwort ändern</button> <button id="logout" type="button">Abmelden</button></div>
 </div></header>
