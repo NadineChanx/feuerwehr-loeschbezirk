@@ -135,3 +135,6 @@ grant select, insert, update, delete on public.members, public.termine, public.u
 grant select, update on public.settings to authenticated;
 grant select, update, delete on public.app_users to authenticated;
 grant execute on function public.meine_rolle(), public.darf_lesen(), public.darf_schreiben(), public.ist_admin() to authenticated;
+
+-- PDF-Anhang an Übungen
+alter table public.uebungen add column if not exists anhang text, add column if not exists anhang_name text;

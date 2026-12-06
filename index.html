@@ -78,7 +78,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
 .card{background:var(--card);border-radius:8px;padding:18px;margin-bottom:18px}
 .ov{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:20;overflow:auto}
 .ov[hidden]{display:none}
-.dlg{background:var(--bg);border-radius:10px;width:min(720px,100%);padding:22px;border-top:8px solid var(--red)}
+.dlg{background:var(--bg);border-radius:10px;width:min(720px,100%);padding:22px;border-top:8px solid var(--red)}.dlg.wide{width:min(1180px,100%)}
+.imp input,.imp select{min-height:38px;padding:5px 7px;font-size:15px}.imp td{padding:4px}.imp td:first-child{width:36px}.imp input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}.imp tr.dup td{opacity:.55}
+.facts{display:grid;grid-template-columns:7em minmax(0,1fr);gap:6px 14px;margin:0}.facts dt{color:var(--mute);font-size:14px;font-weight:600}.facts dd{margin:0}
 .dlg form{display:grid;gap:14px;margin-top:16px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}.acts .sp{flex:1}
 .pick{border:1px solid var(--line);border-radius:6px;max-height:300px;overflow:auto;padding:6px 10px}
@@ -145,7 +147,9 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 <div class="bar"><h2>Übungen &amp; Anwesenheit</h2><div class="tools">
 <select id="dYear" aria-label="Jahr" style="width:auto"></select>
 <select id="dArt" aria-label="Art" style="width:auto"></select>
+<button class="w" data-act="impPdf">PDF importieren</button>
 <button class="pri w" data-act="newUeb">+ Übung erfassen</button></div></div>
+<input type="file" id="impFile" accept="application/pdf" hidden>
 <div id="dList"></div>
 </section>
 
@@ -254,8 +258,8 @@ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeou
 
 /* ---------- Dialog ---------- */
 let dlgSubmit=null,dlgDelete=null;
-function openDlg(title,inner,onSubmit,onDelete,saveLabel='Speichern'){
-  $('#dlgT').textContent=title;
+function openDlg(title,inner,onSubmit,onDelete,saveLabel='Speichern',wide=false){
+  $('#dlgT').textContent=title;$('#ov .dlg').classList.toggle('wide',!!wide);
   $('#dlgF').innerHTML=inner+`<p class="note" id="dlgErr" hidden></p><div class="acts">${onDelete?'<button type="button" class="danger" data-act="dlgDel">Löschen</button>':''}<span class="sp"></span><button type="button" data-act="closeDlg">Abbrechen</button>${onSubmit?`<button class="pri">${esc(saveLabel)}</button>`:''}</div>`;
   dlgSubmit=onSubmit;dlgDelete=onDelete;$('#ov').hidden=false;
   setTimeout(()=>$('#dlgF').querySelector('input,select,textarea')?.focus(),30);
@@ -315,21 +319,78 @@ function uebForm(u={}){
   <div class="grid"><label>Thema<input name="titel" required value="${esc(u.titel)}" placeholder="z. B. Wasserförderung lange Wegstrecke"></label><label>Art<select name="art">${opts(cfg('arten'),u.art)}</select></label></div>
   <div class="grid"><label>Leitung<input name="leitung" value="${esc(u.leitung)}"></label><label>Ort<input name="ort" value="${esc(u.ort)}"></label></div>
   <div><label style="margin-bottom:6px">Anwesend</label>${memberPick(u.teilnehmer||[])}</div>
-  <label>Notiz<textarea name="notiz" rows="2">${esc(u.notiz)}</textarea></label>`,
-  async f=>{await save('uebungen',u.id,{datum:f.get('datum'),zeit:f.get('zeit'),dauer:Number(f.get('dauer')||0),titel:f.get('titel').trim(),art:f.get('art'),leitung:f.get('leitung'),ort:f.get('ort'),teilnehmer:f.getAll('tn'),notiz:f.get('notiz'),plan_id:u.plan_id||null});toast('Übung gespeichert')},
+  <label>Notiz<textarea name="notiz" rows="2">${esc(u.notiz)}</textarea></label>
+  <div><label style="margin-bottom:6px">PDF-Anhang (z. B. Übungsausarbeitung)</label>${u.anhang?`<p style="margin:0 0 8px"><button type="button" class="sm" data-open="uebungen:${esc(u.id)}">${esc(u.anhang_name||'PDF öffnen')}</button> <label class="fns" style="display:inline-flex"><label><input type="checkbox" name="anhangWeg"> entfernen</label></label></p>`:''}<input type="file" name="anhang" accept="application/pdf,image/*"></div>`,
+  async f=>{const row={datum:f.get('datum'),zeit:f.get('zeit'),dauer:Number(f.get('dauer')||0),titel:f.get('titel').trim(),art:f.get('art'),leitung:f.get('leitung'),ort:f.get('ort'),teilnehmer:f.getAll('tn'),notiz:f.get('notiz'),plan_id:u.plan_id||null};
+    const file=f.get('anhang');if(file&&file.size){row.anhang=await upload(file,'uebungen');row.anhang_name=file.name}else if(f.get('anhangWeg')){row.anhang=null;row.anhang_name=null}
+    await save('uebungen',u.id,row);toast('Übung gespeichert')},
   u.id&&(()=>confirmDlg(`Übung „${u.titel}“ vom ${fd(u.datum)} samt Anwesenheit löschen?`,()=>del('uebungen',u.id))));
   pickCount();
 }
-function uebRows(list){return list.map(u=>`<tr class="click" data-edit="u:${esc(u.id)}" tabindex="0"><td class="n">${fd(u.datum)}</td><td><b>${esc(u.titel)}</b><br><span class="chip">${esc(u.art)}</span>${u.leitung?` <span class="small mute">Leitung: ${esc(u.leitung)}</span>`:''}</td><td class="n">${(u.teilnehmer||[]).length}</td><td class="n">${num(u.dauer,1)} h</td></tr>`).join('')}
+function uebRows(list){return list.map(u=>{const fut=u.datum>today;return `<tr class="click" data-edit="u:${esc(u.id)}" tabindex="0"><td class="n">${fd(u.datum)}${u.zeit?`<br><span class="small mute">${esc(u.zeit)} Uhr</span>`:''}</td><td><b>${esc(u.titel)}</b><br><span class="chip">${esc(u.art)}</span>${u.anhang?`<button class="sm" data-open="uebungen:${esc(u.id)}" title="${esc(u.anhang_name||'PDF')}">PDF</button>`:''}</td><td>${esc(u.ort||'')}</td><td>${esc(u.leitung||'')}</td><td class="n">${fut?'<span class="chip">geplant</span>':(u.teilnehmer||[]).length}</td><td class="small">${esc(u.notiz||'')}</td></tr>`}).join('')}
+function uebDetail(u){const tn=(u.teilnehmer||[]).map(memberById).filter(Boolean).sort(byName);
+  openDlg(u.titel,`<dl class="facts"><dt>Wann</dt><dd>${fd(u.datum)}${u.zeit?', '+esc(u.zeit)+' Uhr':''}${u.dauer?' · '+num(u.dauer,1)+' h':''}</dd><dt>Ort</dt><dd>${esc(u.ort||'–')}</dd><dt>Übung</dt><dd>${esc(u.titel)} <span class="chip">${esc(u.art||'')}</span></dd><dt>Leitung</dt><dd>${esc(u.leitung||'–')}</dd><dt>Anwesend</dt><dd>${tn.length?tn.map(m=>esc(mName(m))).join(', '):'–'}</dd>${u.anhang?`<dt>Anhang</dt><dd><button type="button" class="sm" data-open="uebungen:${esc(u.id)}">${esc(u.anhang_name||'PDF öffnen')}</button></dd>`:''}<dt>Notiz</dt><dd style="white-space:pre-wrap">${esc(u.notiz||'–')}</dd></dl>`,null)}
 function renderDienste(){
   const y=$('#dYear').value,a=$('#dArt').value;
   const list=S.uebungen.filter(u=>String(u.datum).startsWith(y)&&(!a||u.art===a)).sort((x,z)=>z.datum.localeCompare(x.datum));
-  $('#dList').innerHTML=list.length?`<table class="stack"><thead><tr><th class="n">Datum</th><th>Thema</th><th class="n">Anwesend</th><th class="n">Dauer</th></tr></thead><tbody>${uebRows(list)}</tbody></table>`:'<div class="empty">Keine Übungen in diesem Zeitraum. Mit „+ Übung erfassen“ trägst du Thema und Anwesenheit ein.</div>';
+  $('#dList').innerHTML=list.length?`<table class="stack"><thead><tr><th class="n">Wann</th><th>Übung</th><th>Ort</th><th>Leitung</th><th class="n">Anwesend</th><th>Notiz</th></tr></thead><tbody>${uebRows(list)}</tbody></table>`:'<div class="empty">Keine Übungen in diesem Zeitraum. Mit „+ Übung erfassen“ trägst du eine einzelne Übung ein, mit „PDF importieren“ übernimmst du einen ganzen Übungsplan.</div>';
 }
+
+/* ---------- PDF-Import Übungsplan ---------- */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let pdfjsP=null;
+function loadPdfjs(){return pdfjsP??=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=PDFJS+'pdf.min.js';sc.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';res(window.pdfjsLib)};sc.onerror=()=>{pdfjsP=null;rej(new Error('Der PDF-Leser konnte nicht geladen werden.'))};document.head.appendChild(sc)})}
+async function pdfLines(file){const lib=await loadPdfjs();const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;const out=[];
+  for(let i=1;i<=pdf.numPages;i++){const tc=await (await pdf.getPage(i)).getTextContent();
+    const items=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({x:t.transform[4],y:t.transform[5],w:t.width,s:t.str,h:Math.abs(t.transform[3])||10}));
+    const lines=[];for(const it of items){const l=lines.find(l=>Math.abs(l.y-it.y)<=Math.max(2,it.h*.45));if(l)l.items.push(it);else lines.push({y:it.y,items:[it]})}
+    lines.sort((a,b)=>b.y-a.y);
+    for(const l of lines){l.items.sort((a,b)=>a.x-b.x);const cells=[];let cur=null,end=-1e9;
+      for(const it of l.items){const gap=it.x-end;if(cur&&gap<Math.max(5,it.h*.8)){cur.t+=(gap>it.h*.12&&!/\s$/.test(cur.t)?' ':'')+it.s}else{cur={t:it.s,x:it.x};cells.push(cur)}end=it.x+it.w}
+      const c=cells.flatMap(c=>c.t.split(/\s{2,}|\t/).map((t,j)=>({t:t.replace(/\s+/g,' ').trim(),x:c.x+j*0.01}))).filter(c=>c.t);if(c.length)out.push(c)}}
+  return out}
+const HEAD=[['datum',/^(datum|tag|wann)\b/i],['zeit',/(uhrzeit|^zeit|beginn|^uhr)/i],['leitung',/(leit|verantw|ausbilder|durchf|referent)/i],['ort',/(^ort|ort$|treffpunkt|^wo\b|standort|örtlichkeit)/i],['notiz',/(bemerk|notiz|hinweis|^info|anmerk)/i],['art',/^(art|typ|kategorie)\b/i],['titel',/(thema|übung|inhalt|ausbildung|dienst|titel|lehrgang)/i]];
+const RX_D=/(\d{1,2})\.\s?(\d{1,2})\.(\d{2,4})?/,RX_T=/\b(\d{1,2})[:](\d{2})\b|\b(\d{1,2})\.(\d{2})\s*Uhr/i;
+function pDate(t,y){const m=String(t).match(RX_D);if(!m)return '';const d=+m[1],mo=+m[2];if(d<1||d>31||mo<1||mo>12)return '';let yy=m[3]?(m[3].length===2?'20'+m[3]:m[3]):y;return `${yy}-${pad(mo)}-${pad(d)}`}
+function pTime(t){const m=String(t).match(RX_T);if(!m)return '';const h=+(m[1]??m[3]),mi=m[2]??m[4];return h<24?`${pad(h)}:${mi}`:''}
+function parsePlan(lines,y){
+  let head=null,hi=-1;for(let i=0;i<lines.length;i++){const keys=lines[i].map(c=>(HEAD.find(([k,r])=>r.test(c.t))||[])[0]).filter(Boolean);if(new Set(keys).size>=2){head=lines[i].map(c=>({x:c.x,k:(HEAD.find(([k,r])=>r.test(c.t))||['notiz'])[0]}));hi=i;break}}
+  const colOf=x=>{if(!head)return null;let best=head[0];for(const h of head)if(h.x<=x+6)best=h;return best.k};
+  const rows=[];
+  for(const [i,cells] of lines.entries()){if(i<=hi)continue;
+    const o={datum:'',zeit:'',titel:'',ort:'',leitung:'',notiz:'',art:''};
+    if(head){for(const c of cells){const k=colOf(c.x);o[k]=o[k]?o[k]+' '+c.t:c.t}
+      const d=pDate(o.datum,y)||cells.map(c=>pDate(c.t,y)).find(Boolean)||'';const z=pTime(o.zeit)||pTime(o.datum)||'';
+      if(!d){const last=rows[rows.length-1];if(last&&!cells.some(c=>HEAD.some(([k,r])=>r.test(c.t)))){for(const k of ['titel','ort','leitung','notiz'])if(o[k])last[k]=(last[k]?last[k]+' ':'')+o[k]}continue}
+      o.datum=d;o.zeit=z;}
+    else{let d='',z='';const rest=[];for(const c of cells){if(!d&&pDate(c.t,y)){d=pDate(c.t,y);const after=c.t.replace(RX_D,'').replace(/^\s*(Mo|Di|Mi|Do|Fr|Sa|So)[a-z]*\.?,?\s*/i,'').trim();let a2=after;if(!z&&pTime(a2)){z=pTime(a2);a2=a2.replace(RX_T,'').replace(/^\s*uhr\b/i,'').trim()}if(a2&&!/^(Mo|Di|Mi|Do|Fr|Sa|So)[a-z]*\.?$/i.test(a2))rest.push(a2);continue}
+        if(!z&&pTime(c.t)&&c.t.replace(RX_T,'').replace(/uhr/i,'').trim().length<3){z=pTime(c.t);continue}
+        if(/^(Mo|Di|Mi|Do|Fr|Sa|So)[a-z]*\.?,?$/i.test(c.t))continue;rest.push(c.t)}
+      if(!d){const last=rows[rows.length-1];if(last&&rest.length)last.notiz=(last.notiz?last.notiz+' ':'')+rest.join(' ');continue}
+      Object.assign(o,{datum:d,zeit:z,titel:rest[0]||'',ort:rest[1]||'',leitung:rest[2]||'',notiz:rest.slice(3).join(' ')})}
+    o.titel=o.titel.trim()||'Übung';o.zeit=o.zeit.replace(/^(\d):/,'0$1:');rows.push(o)}
+  return rows}
+$('#impFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
+  if(file.size>20*1048576)return toast('Die Datei ist größer als 20 MB.');toast('PDF wird gelesen …');
+  let rows;try{rows=parsePlan(await pdfLines(file),$('#dYear').value||thisYear)}catch(err){return toast('PDF konnte nicht gelesen werden: '+(err?.message||err))}
+  const arten=cfg('arten');const dupe=r=>S.uebungen.some(u=>u.datum===r.datum&&u.titel.trim().toLowerCase()===r.titel.trim().toLowerCase());
+  const body=rows.length?`<p class="small mute">${rows.length} Übungen erkannt. Bitte kurz prüfen und bei Bedarf korrigieren. Schon vorhandene Übungen sind abgewählt.</p>
+    <div class="grid"><label>Übungsart für alle<select name="artAll">${opts(arten,arten[0])}</select></label><label>Dauer je Übung (Std.)<input type="number" step="0.25" min="0" name="dauer" value="2"></label><label class="fns" style="align-self:end"><label><input type="checkbox" name="attach" checked> PDF an jede Übung anhängen</label></label></div>
+    <div class="scroll"><table class="imp"><thead><tr><th></th><th>Datum</th><th>Uhrzeit</th><th>Übung</th><th>Ort</th><th>Leitung</th><th>Notiz</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${dupe(r)?'dup':''}"><td><input type="checkbox" name="use" value="${i}"${dupe(r)?'':' checked'} aria-label="Übernehmen"></td><td><input type="date" name="d${i}" value="${esc(r.datum)}" style="width:150px"></td><td><input type="time" name="z${i}" value="${esc(r.zeit)}" style="width:105px"></td><td><input name="t${i}" value="${esc(r.titel)}" style="min-width:180px"></td><td><input name="o${i}" value="${esc(r.ort)}" style="min-width:120px"></td><td><input name="l${i}" value="${esc(r.leitung)}" style="min-width:120px"></td><td><input name="n${i}" value="${esc(r.notiz)}" style="min-width:140px"></td></tr>`).join('')}</tbody></table></div>`
+    :`<p>In dieser PDF wurden keine Zeilen mit Datum gefunden. Das passiert bei eingescannten PDFs (Bilder statt Text). Du kannst die PDF trotzdem über „+ Übung erfassen“ an eine Übung anhängen.</p>`;
+  openDlg('Übungsplan importieren: '+file.name,body,rows.length?async f=>{
+    const use=f.getAll('use').map(Number);if(!use.length)throw new Error('Keine Zeile ausgewählt.');
+    const list=use.map(i=>({datum:f.get('d'+i),zeit:f.get('z'+i)||null,titel:(f.get('t'+i)||'Übung').trim(),ort:f.get('o'+i),leitung:f.get('l'+i),notiz:f.get('n'+i),art:f.get('artAll'),dauer:Number(f.get('dauer')||0),teilnehmer:[]}));
+    if(list.some(r=>!r.datum))throw new Error('Jede ausgewählte Zeile braucht ein Datum.');
+    if(f.get('attach')){const pfad=await upload(file,'uebungen');list.forEach(r=>{r.anhang=pfad;r.anhang_name=file.name})}
+    const {error}=await sb.from('uebungen').insert(list.map(r=>({...r,geaendert:new Date().toISOString()})));
+    if(error)throw new Error(/anhang/.test(error.message)?'Die Datenbank kennt das Feld für PDF-Anhänge noch nicht. Bitte das SQL-Update ausführen oder „PDF anhängen“ abwählen.':'Speichern fehlgeschlagen: '+error.message);
+    await reload('uebungen');toast(`${list.length} Übungen übernommen`)}:null,null,'Übernehmen',true);
+});
 
 /* ---------- Statistik ---------- */
 function computeStats(y,art,abt){
-  const ue=S.uebungen.filter(u=>String(u.datum).startsWith(y)&&(!art||u.art===art));
+  const ue=S.uebungen.filter(u=>String(u.datum).startsWith(y)&&u.datum<=today&&(!art||u.art===art));
   const eins=S.einsaetze.filter(e=>String(e.datum).startsWith(y));
   const ms=S.members.filter(m=>(!abt||m.abteilung===abt)&&(m.aktiv!==false||ue.some(u=>(u.teilnehmer||[]).includes(m.id))));
   const rows=ms.map(m=>{const el=ue.filter(u=>!m.eintritt||u.datum>=m.eintritt);const at=el.filter(u=>(u.teilnehmer||[]).includes(m.id));
@@ -436,21 +497,21 @@ function renderDocs(){
   $('#oList').innerHTML=list.length?cats.map(c=>`<div class="month">${esc(c)}</div>${list.filter(d=>d.kategorie===c).sort((a,b)=>(a.nummer||a.titel).localeCompare(b.nummer||b.titel,'de',{numeric:true})).map(d=>fileRow(d,'dokumente')).join('')}`).join('')
     :`<div class="empty">${S.dokumente.length?'Keine Treffer.':'Noch keine Dokumente. Lade z. B. die FwDV 3, FwDV 7 oder FwDV 100 als PDF hoch.'}</div>`;
 }
-async function openFile(col,id){const f=S[col].find(x=>x.id===id);if(!f||!f.pfad)return;
-  const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(f.pfad,3600);if(error||!data?.signedUrl)return toast('Datei konnte nicht geöffnet werden.');
-  $('#rdT').textContent=(f.nummer?f.nummer+' · ':'')+(f.titel||f.name);$('#rdA').href=data.signedUrl;$('#rdF').src=data.signedUrl;$('#rd').hidden=false}
+async function openFile(col,id){const f=S[col].find(x=>x.id===id);const pf=f&&(f.pfad||f.anhang);if(!pf)return;
+  const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(pf,3600);if(error||!data?.signedUrl)return toast('Datei konnte nicht geöffnet werden.');
+  $('#rdT').textContent=(f.nummer?f.nummer+' · ':'')+(f.anhang_name&&!f.pfad?f.anhang_name:(f.titel||f.name));$('#rdA').href=data.signedUrl;$('#rdF').src=data.signedUrl;$('#rd').hidden=false}
 function closeRd(){$('#rd').hidden=true;$('#rdF').removeAttribute('src')}
 
 /* ---------- Übersicht ---------- */
 function renderStart(){
-  const yl=S.uebungen.filter(u=>String(u.datum).startsWith(thisYear));const ey=S.einsaetze.filter(e=>String(e.datum).startsWith(thisYear));
+  const yl=S.uebungen.filter(u=>String(u.datum).startsWith(thisYear)&&u.datum<=today);const ey=S.einsaetze.filter(e=>String(e.datum).startsWith(thisYear));
   const act=S.members.filter(m=>m.aktiv!==false);const {rows}=computeStats(thisYear,'','');const q=rows.length?rows.reduce((s,r)=>s+r.q,0)/rows.length:0;
   $('#startKpis').innerHTML=`<div class="kpi"><b>${act.length}</b><span>aktive Mitglieder</span></div><div class="kpi"><b>${yl.length}</b><span>Übungen ${thisYear}</span></div><div class="kpi"><b>${num(q*100)} %</b><span>Ø Beteiligung ${thisYear}</span></div><div class="kpi"><b>${ey.length}</b><span>Einsätze ${thisYear}</span></div>`;
   const nx=S.termine.filter(t=>t.datum>=today).sort((a,b)=>(a.datum+a.zeit).localeCompare(b.datum+b.zeit)).slice(0,6);
   $('#startNext').innerHTML=nx.length?nx.map(t=>`<li><div class="d">${fds(t.datum)}<small>${WD[pd(t.datum).getDay()]} ${esc(t.zeit||'')}</small></div><div><b>${esc(t.titel)}</b><br><span class="chip">${esc(t.art)}</span>${t.verantw?`<span class="small mute"> ${esc(t.verantw)}</span>`:''}</div></li>`).join(''):'<li class="empty" style="display:block">Keine anstehenden Termine. Trage den Jahresplan ein.</li>';
   const le=[...S.einsaetze].sort((a,b)=>(b.datum+b.alarm).localeCompare(a.datum+a.alarm)).slice(0,4);
   $('#startEins').innerHTML=le.length?`<table><tbody>${le.map(e=>`<tr class="click" data-edit="e:${esc(e.id)}"><td class="n">${fds(e.datum)}</td><td><span class="chip r">${esc(e.stichwort)}</span> ${esc(e.ort||'')}</td><td class="n">${(e.kraefte||[]).length} FA</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Noch keine Einsätze erfasst.</p>';
-  const lu=[...S.uebungen].sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,4);
+  const lu=S.uebungen.filter(u=>u.datum<=today).sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,4);
   $('#startUeb').innerHTML=lu.length?`<table><tbody>${lu.map(u=>`<tr class="click" data-edit="u:${esc(u.id)}"><td class="n">${fds(u.datum)}</td><td>${esc(u.titel)}</td><td class="n">${(u.teilnehmer||[]).length} anw.</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Noch keine Übungen erfasst.</p>';
 }
 
@@ -485,11 +546,11 @@ function onAct(e){
   const t=e.target.closest('[data-act],[data-edit],[data-plan],[data-open],[data-delfile],[data-stat]');if(!t)return;
   if(t.dataset.open){e.preventDefault();const [c,id]=t.dataset.open.split(':');return openFile(c,id)}
   if(t.dataset.stat){selMember=selMember===t.dataset.stat?null:t.dataset.stat;renderStats();if(selMember)$('#sDetail').scrollIntoView({behavior:'smooth',block:'nearest'});return}
-  if(t.dataset.edit){const [k,id]=t.dataset.edit.split(':');if(!canWrite)return toast('Nur Ansicht: Bearbeiten nicht möglich.');
+  if(t.dataset.edit){const [k,id]=t.dataset.edit.split(':');if(!canWrite){if(k==='u'){const x=S.uebungen.find(x=>x.id===id);if(x)uebDetail(x);return}return toast('Nur Ansicht: Bearbeiten nicht möglich.')}
     const map={m:['members',memberForm],u:['uebungen',uebForm],t:['termine',terminForm],e:['einsaetze',einsatzForm],o:['dokumente',docForm]}[k];const x=S[map[0]].find(x=>x.id===id);if(x)map[1](x);return}
   if(t.dataset.plan){const p=S.termine.find(x=>x.id===t.dataset.plan);if(p)uebForm({datum:p.datum,zeit:p.zeit,titel:p.titel,art:cfg('arten').includes(p.art)?p.art:cfg('arten')[0],leitung:p.verantw,ort:p.ort,plan_id:p.id,dauer:2});return}
   if(t.dataset.delfile){const [c,id]=t.dataset.delfile.split(':');const f=S[c].find(x=>x.id===id);if(f)confirmDlg(`„${f.titel||f.name}“ endgültig löschen?`,async()=>{if(f.pfad){await sb.storage.from(BUCKET).remove([f.pfad])}await del(c,id);toast('Gelöscht')});return}
-  ({newMember:()=>memberForm(),newUeb:()=>uebForm(),newTermin:()=>terminForm(),bulkPlan,newEinsatz:()=>einsatzForm(),newDoc:()=>docForm(),
+  ({newMember:()=>memberForm(),newUeb:()=>uebForm(),impPdf:()=>$('#impFile').click(),newTermin:()=>terminForm(),bulkPlan,newEinsatz:()=>einsatzForm(),newDoc:()=>docForm(),
     closeDlg,closeRd,closeDetail:()=>{selMember=null;renderStats()},dlgDel:()=>dlgDelete&&dlgDelete(),
     pickAll:()=>{$('#dlgF').querySelectorAll('.pick label:not([hidden]) input').forEach(i=>i.checked=true);pickCount()},pickNone:()=>{$('#dlgF').querySelectorAll('.pick input').forEach(i=>i.checked=false);pickCount()}}[t.dataset.act]||(()=>{}))();
 }
