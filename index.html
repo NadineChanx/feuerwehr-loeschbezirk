@@ -144,7 +144,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 </div></nav>
 <main>
 <p class="note" id="loadNote">Daten werden geladen …</p>
-<p class="note" id="roNote" hidden>Du kannst diese Seite nur ansehen. Zum Bearbeiten braucht dein Konto die Rolle „Führungskraft“ oder „Admin“.</p>
+<p class="note" id="roNote" hidden>Du kannst diese Seite nur ansehen. Zum Bearbeiten braucht dein Konto die Rolle „Wehrführung“ oder „Admin“.</p>
 
 <section id="v-start">
 <div class="kpis" id="startKpis"></div>
@@ -251,7 +251,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 <label>Dokumentkategorien<textarea name="okat" rows="6"></textarea></label>
 <div class="acts adm" style="grid-column:1/-1;justify-content:flex-start"><button class="pri">Einstellungen speichern</button></div>
 </form>
-<div class="adm" style="margin-top:36px"><h2 style="margin-bottom:8px">Benutzer &amp; Rechte</h2><p class="mute small">Neue Konten warten auf Freigabe. „Führungskraft“ darf alles eintragen und hochladen, „Mitglied“ darf alles ansehen, „Admin“ verwaltet zusätzlich Benutzer und Einstellungen.</p><div id="uList"></div></div>
+<div class="adm" style="margin-top:36px"><h2 style="margin-bottom:8px">Benutzer &amp; Rechte</h2><p class="mute small">Neue Konten warten auf Freigabe. „Wehrführung“ darf alles eintragen und hochladen, „Kamerad“ darf alles ansehen, „Admin“ verwaltet zusätzlich Benutzer und Einstellungen.</p><div id="uList"></div></div>
 </section>
 </main>
 </div>
@@ -716,8 +716,8 @@ addEventListener('hashchange',route);route();
 
 /* ---------- Benutzerverwaltung ---------- */
 let USERS=[];
-const ROLLEN={admin:'Admin',schreiben:'Führungskraft',lesen:'Mitglied',wartend:'Wartet auf Freigabe'};
-const ROLLEN_HINT={admin:'Admin – alles, inkl. Benutzer & Einstellungen',schreiben:'Führungskraft – darf eintragen & hochladen',lesen:'Mitglied – darf alles ansehen',wartend:'Wartet auf Freigabe – kein Zugriff'};
+const ROLLEN={admin:'Admin',schreiben:'Wehrführung',lesen:'Kamerad',wartend:'Wartet auf Freigabe'};
+const ROLLEN_HINT={admin:'Admin – alles, inkl. Benutzer & Einstellungen',schreiben:'Wehrführung – darf eintragen & hochladen',lesen:'Kamerad – darf alles ansehen',wartend:'Wartet auf Freigabe – kein Zugriff'};
 async function loadUsers(){if(rolle!=='admin')return;const {data}=await sb.from('app_users').select('*').order('created_at');USERS=data||[];renderUsers()}
 function renderUsers(){const el=$('#uList');if(!el||rolle!=='admin')return;
   el.innerHTML=USERS.length?`<table class="stack"><thead><tr><th>E-Mail</th><th>Rolle</th><th>Seit</th><th></th></tr></thead><tbody>${USERS.map(u=>`<tr><td>${esc(u.email)}${u.user_id===me?.id?' <span class="chip">du</span>':''}</td><td><select data-rolle="${esc(u.user_id)}" aria-label="Rolle"${u.user_id===me?.id?' disabled':''}>${Object.entries(ROLLEN_HINT).map(([k,v])=>`<option value="${k}"${u.rolle===k?' selected':''}>${esc(v)}</option>`).join('')}</select></td><td class="n">${esc(String(u.created_at||'').slice(0,10))}</td><td>${u.user_id===me?.id?'':`<button class="sm danger" data-deluser="${esc(u.user_id)}">Entfernen</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Keine Benutzer.</p>'}
