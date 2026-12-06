@@ -127,3 +127,11 @@ create policy "dateien löschen" on storage.objects for delete to authenticated
 -- Hilfsfunktionen nicht öffentlich aufrufbar machen
 revoke execute on function public.meine_rolle(), public.darf_lesen(), public.darf_schreiben(), public.ist_admin(), public.neuer_benutzer() from public, anon;
 revoke execute on function public.neuer_benutzer() from authenticated;
+
+-- Neue Supabase-Projekte geben Tabellen nicht mehr automatisch für die API frei
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.members, public.termine, public.uebungen,
+  public.einsaetze, public.plan_dateien, public.dokumente to authenticated;
+grant select, update on public.settings to authenticated;
+grant select, update, delete on public.app_users to authenticated;
+grant execute on function public.meine_rolle(), public.darf_lesen(), public.darf_schreiben(), public.ist_admin() to authenticated;
