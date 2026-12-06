@@ -184,8 +184,8 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 <button class="w" data-act="bulkPlan">Termine einfügen</button>
 <button class="pri w" data-act="newTermin">+ Termin</button></div></div>
 <div class="two"><div id="pList"></div>
-<div><div class="card"><h3>Jahresplan als Datei</h3><p class="mute small">PDF oder Bild des offiziellen Dienstplans ablegen.</p>
-<div id="pFiles"></div><div class="w up"><label>Datei hochladen<input type="file" id="pUpload" accept="application/pdf,image/*"></label></div></div></div></div>
+<div><div class="card"><h3>Jahresplan als Datei</h3><p class="mute small">Offiziellen Jahresplan ablegen und die Termine daraus übernehmen.</p>
+<div id="pFiles"></div><div class="w up"><label>PDF hochladen &amp; Termine einlesen<input type="file" id="pUpload" accept="application/pdf,image/*"></label><p class="small mute" style="margin:6px 0 0">Bei einer PDF liest die Seite die Termine aus und zeigt sie dir zur Kontrolle, bevor sie übernommen werden.</p></div></div></div></div>
 </section>
 
 <section id="v-einsaetze" hidden>
@@ -472,7 +472,26 @@ function fileRow(f,col){const ext=(String(f.name||'').split('.').pop()||'').slic
 async function upload(file,folder){if(!canWrite)throw new Error('Keine Berechtigung zum Hochladen.');if(file.size>20*1048576)throw new Error('Die Datei ist größer als 20 MB.');
   toast('Lade „'+file.name+'“ hoch …');const safe=file.name.normalize('NFKD').replace(/[^\w.-]+/g,'_').slice(-80);const pfad=`${folder}/${crypto.randomUUID()}-${safe}`;
   const {error}=await sb.storage.from(BUCKET).upload(pfad,file,{contentType:file.type||undefined});if(error)throw new Error('Hochladen fehlgeschlagen: '+error.message);return pfad}
-$('#pUpload').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const pfad=await upload(f,'jahresplan');await save('plan_dateien',null,{jahr:$('#pYear').value,name:f.name,titel:f.name,pfad,size:f.size,type:f.type});toast('Jahresplan gespeichert')}catch(err){toast(err.message)}e.target.value=''});
+async function importTermine(file){const y=$('#pYear').value||thisYear;
+  if(file.size>20*1048576)return toast('Die Datei ist größer als 20 MB.');toast('PDF wird gelesen …');
+  let rows;try{rows=parsePlan(await pdfLines(file),y)}catch(err){return toast('PDF konnte nicht gelesen werden: '+(err?.message||err))}
+  const arten=[...cfg('arten'),'Veranstaltung','Versammlung','Sonstiges'];const dupe=r=>S.termine.some(t=>t.datum===r.datum&&t.titel.trim().toLowerCase()===r.titel.trim().toLowerCase());
+  const guess=t=>arten.find(a=>t.toLowerCase().includes(a.toLowerCase().split(/[ /]/)[0]))||'';
+  const body=`${rows.length?`<p class="small mute">${rows.length} Termine erkannt. Bitte prüfen und bei Bedarf korrigieren. Schon vorhandene Termine sind abgewählt.</p>
+    <div class="scroll"><table class="imp"><thead><tr><th></th><th>Datum</th><th>Uhrzeit</th><th>Titel</th><th>Art</th><th>Ort</th><th>Verantwortlich</th><th>Notiz</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${dupe(r)?'dup':''}"><td><input type="checkbox" name="use" value="${i}"${dupe(r)?'':' checked'} aria-label="Übernehmen"></td><td><input type="date" name="d${i}" value="${esc(r.datum)}" style="width:150px"></td><td><input type="time" name="z${i}" value="${esc(r.zeit)}" style="width:105px"></td><td><input name="t${i}" value="${esc(r.titel)}" style="min-width:180px"></td><td><select name="a${i}" style="min-width:130px">${opts(arten,guess((r.art||'')+' '+r.titel)||arten[0])}</select></td><td><input name="o${i}" value="${esc(r.ort)}" style="min-width:110px"></td><td><input name="l${i}" value="${esc(r.leitung)}" style="min-width:120px"></td><td><input name="n${i}" value="${esc(r.notiz)}" style="min-width:130px"></td></tr>`).join('')}</tbody></table></div>`
+    :`<p>In dieser PDF wurden keine Zeilen mit Datum gefunden. Das passiert bei eingescannten PDFs (Bilder statt Text). Die Datei kann trotzdem im Jahresplan abgelegt werden.</p>`}
+    <label class="fns"><label><input type="checkbox" name="keep" checked> PDF zusätzlich als Datei im Jahresplan ${esc(y)} ablegen</label></label>`;
+  openDlg('Jahresplan einlesen: '+file.name,body,async f=>{
+    const use=f.getAll('use').map(Number);
+    const list=use.map(i=>({datum:f.get('d'+i),zeit:f.get('z'+i)||'',titel:(f.get('t'+i)||'Termin').trim(),art:f.get('a'+i),ort:f.get('o'+i),verantw:f.get('l'+i),notiz:f.get('n'+i)}));
+    if(list.some(r=>!r.datum))throw new Error('Jede ausgewählte Zeile braucht ein Datum.');
+    if(!list.length&&!f.get('keep'))throw new Error('Nichts ausgewählt.');
+    if(list.length){const {error}=await sb.from('termine').insert(list.map(r=>({...r,geaendert:new Date().toISOString()})));if(error)throw new Error('Speichern fehlgeschlagen: '+error.message);await reload('termine')}
+    const ys=[...new Set(list.map(r=>r.datum.slice(0,4)))];
+    if(f.get('keep')){const pfad=await upload(file,'jahresplan');await save('plan_dateien',null,{jahr:ys.length===1?ys[0]:y,name:file.name,titel:file.name,pfad,size:file.size,type:file.type})}
+if(ys.length===1&&ys[0]!==$('#pYear').value){$('#pYear').value=ys[0];renderPlan()}
+    toast(list.length?`${list.length} Termine übernommen`:'Jahresplan gespeichert')},null,rows.length?'Übernehmen':'Ablegen',true)}
+$('#pUpload').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name))return importTermine(f);try{const pfad=await upload(f,'jahresplan');await save('plan_dateien',null,{jahr:$('#pYear').value,name:f.name,titel:f.name,pfad,size:f.size,type:f.type});toast('Jahresplan gespeichert')}catch(err){toast(err.message)}e.target.value=''});
 
 /* ---------- Einsätze ---------- */
 function dur(e){if(!e.alarm||!e.ende)return 0;const [a,b]=[e.alarm,e.ende].map(t=>{const [h,m]=t.split(':').map(Number);return h*60+m});let d=b-a;if(d<0)d+=1440;return d/60}
