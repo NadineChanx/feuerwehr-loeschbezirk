@@ -467,7 +467,7 @@ function renderFilters(){
 }
 function fillSettings(){const f=$('#setForm');if(f.contains(document.activeElement))return;f.name.value=S.set.name||'';f.sub.value=S.set.sub||'';for(const k of ['raenge','funktionen','abteilungen','arten','ekat','okat'])f[k].value=cfg(k).join('\n')}
 $('#setForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const d={name:f.name.value.trim(),sub:f.sub.value.trim()};for(const k of ['raenge','funktionen','abteilungen','arten','ekat','okat'])d[k]=lines(f[k].value);
-  const {error}=await sb.from('settings').upsert({id:1,data:d});if(error)toast('Speichern fehlgeschlagen: '+error.message);else{S.set={...DEF,...d};renderAll();toast('Einstellungen gespeichert')}});
+  const {error}=await sb.from('settings').update({data:d}).eq('id',1);if(error)toast('Speichern fehlgeschlagen: '+error.message);else{S.set={...DEF,...d};renderAll();toast('Einstellungen gespeichert')}});
 
 function renderAll(){renderFilters();renderStart();renderMembers();renderDienste();renderStats();renderPlan();renderEinsaetze();renderDocs();fillSettings();applyRO()}
 function applyRO(){document.querySelectorAll('.w').forEach(e=>e.hidden=!canWrite);document.querySelectorAll('.up').forEach(e=>e.hidden=!canWrite);$('#roNote').hidden=canWrite||!me;document.querySelectorAll('.adm').forEach(e=>e.hidden=rolle!=='admin');renderUsers()}
