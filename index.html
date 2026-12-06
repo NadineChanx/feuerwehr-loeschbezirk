@@ -452,7 +452,7 @@ function parseDate(s){let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return [m[0
 function bulkPlan(){
   openDlg('Termine einfügen',`<p class="small mute">Eine Zeile pro Termin, z. B. aus dem Jahresplan kopiert. Format: <b>Datum; Titel; Art; Uhrzeit</b> (Art und Uhrzeit optional). Datum als 14.03.${esc($('#pYear').value)} oder 14.03. für das gewählte Jahr.</p>
   <label>Termine<textarea name="t" rows="10" placeholder="14.01.; Unterricht FwDV 3; Unterricht / Theorie; 19:30&#10;28.01.; Wasserförderung; Übungsdienst"></textarea></label>`,
-  async f=>{const rows=lines(f.get('t')).map(l=>{const p=parseDate(l);if(!p)return null;const parts=p[1].replace(/^[\s;,\t–-]+/,'').split(/\s*[;\t]\s*/);return {datum:p[0],titel:parts[0]||'Dienst',art:parts[1]||cfg('arten')[0],zeit:/^\d{1,2}:\d{2}$/.test(parts[2]||'')?parts[2].padStart(5,'0'):'19:00',verantw:'',ort:'',notiz:''}});
+  async f=>{const rows=lines(f.get('t')).map(l=>{const p=parseDate(l);if(!p)return null;const parts=p[1].replace(/^[\s;,\t–-]+/,'').split(/\s*[;\t]\s*/);return {datum:p[0],titel:parts[0]||'Dienst',art:parts[1]||cfg('arten')[0],zeit:/^\d{1,2}:\d{2}$/.test(parts[2]||'')?parts[2].padStart(5,'0'):'',verantw:'',ort:'',notiz:''}});
     const bad=rows.filter(r=>!r).length;const ok=rows.filter(Boolean);if(!ok.length)throw new Error('Keine Zeile mit gültigem Datum gefunden.');
     for(const r of ok)await save('termine',null,r);toast(`${ok.length} Termine übernommen${bad?`, ${bad} Zeilen ohne Datum übersprungen`:''}`)},null,'Übernehmen');
 }
