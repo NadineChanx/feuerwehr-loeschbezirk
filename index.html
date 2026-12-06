@@ -30,8 +30,9 @@ h1{font-size:clamp(32px,5vw,52px)}h2{font-size:32px}h3{font-size:22px}
 .tin svg{width:66px;height:77px;flex:none}
 .tin small{display:block;font-size:15px;opacity:.85;font-weight:500}
 nav{background:var(--bg);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgb(0 0 0/.06)}
-nav .scroll{display:flex;max-width:1240px;margin:auto;padding:0 max(5vw,16px);gap:2px}
-nav a{color:var(--ink);text-decoration:none;font:600 16px Archivo,sans-serif;padding:12px 14px;white-space:nowrap;border-bottom:4px solid transparent;min-height:44px}
+nav .scroll{display:flex;flex-wrap:wrap;max-width:1240px;margin:auto;padding:0 max(5vw,16px);gap:0 2px;overflow:visible}
+@media(max-width:700px){nav .scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav .scroll::-webkit-scrollbar{display:none}}
+nav a{color:var(--ink);text-decoration:none;font:600 16px Archivo,sans-serif;padding:12px 12px;white-space:nowrap;border-bottom:4px solid transparent;min-height:44px}
 nav a:hover{color:var(--red2)}nav a[aria-current]{color:var(--red2);border-color:var(--red)}
 main{max-width:1240px;margin:auto;padding:28px max(5vw,16px) 64px}
 section[hidden]{display:none}
