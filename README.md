@@ -28,14 +28,14 @@ Den Ordner so wie er ist veröffentlichen, z. B.:
 ### 3. Erste Anmeldung
 - Das **erste Konto**, das sich registriert, wird automatisch **Admin**.
 - Alle weiteren Konten warten auf Freigabe. Der Admin vergibt unter **Einstellungen → Benutzer & Rechte** die Rolle
-  *Wehrführung* (alles eintragen und hochladen) oder *Kamerad* (nur ansehen).
+  *Führungskraft* (alles eintragen und hochladen) oder *Mitglied* (nur ansehen).
 
 ## Rollen
 | Rolle | Darf |
 |---|---|
 | Admin | alles, dazu Einstellungen und Benutzer verwalten |
-| Wehrführung | Mitglieder, Übungen, Termine, Einsätze, Dokumente anlegen, ändern, löschen |
-| Kamerad | alles ansehen und Dokumente lesen |
+| Führungskraft | Mitglieder, Übungen, Termine, Einsätze, Dokumente anlegen, ändern, löschen |
+| Mitglied | alles ansehen und Dokumente lesen |
 | Wartet auf Freigabe | nichts |
 
 ## Lokal ansehen
