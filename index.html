@@ -522,7 +522,8 @@ async function reload(t){if(t==='settings'){const {data}=await sb.from('settings
 let channel=null;
 async function startApp(){
   $('#loadNote').hidden=false;$('#loadNote').textContent='Daten werden geladen …';
-  const {data:u}=await sb.from('app_users').select('rolle').eq('user_id',me.id).maybeSingle();rolle=u?.rolle||'wartend';
+  const {data:u,error:ue}=await sb.from('app_users').select('rolle').eq('user_id',me.id).maybeSingle();rolle=u?.rolle||'wartend';
+  if(ue){$('#loadNote').textContent='Fehler beim Lesen der Rolle: '+ue.message+' (Ist das SQL-Skript in Supabase ausgeführt?)';$('#who').textContent=me.email;canWrite=false;applyRO();return}
   $('#who').textContent=me.email+' · '+(ROLLEN[rolle]||rolle);
   if(rolle==='wartend'){$('#loadNote').textContent='Dein Konto ist angelegt, wartet aber noch auf Freigabe durch einen Admin des Löschbezirks.';canWrite=false;applyRO();return}
   canWrite=rolle==='admin'||rolle==='schreiben';
