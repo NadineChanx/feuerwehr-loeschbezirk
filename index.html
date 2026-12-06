@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <title>Löschbezirk Verwaltung</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
@@ -26,7 +27,7 @@ h1{font-size:clamp(32px,5vw,52px)}h2{font-size:32px}h3{font-size:22px}
 .top{background:var(--red);color:#fff;position:relative}
 .top::after{content:"";display:block;height:26px;background:repeating-linear-gradient(-55deg,var(--blue) 0 22px,var(--red) 22px 32px,#fff 32px 52px,var(--red) 52px 62px)}
 .tin{max-width:1240px;margin:auto;padding:22px max(5vw,16px) 18px;display:flex;gap:18px;align-items:center}
-.tin svg{width:58px;height:58px;flex:none}
+.tin svg{width:66px;height:77px;flex:none}
 .tin small{display:block;font-size:15px;opacity:.85;font-weight:500}
 nav{background:var(--bg);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgb(0 0 0/.06)}
 nav .scroll{display:flex;max-width:1240px;margin:auto;padding:0 max(5vw,16px);gap:2px}
@@ -95,7 +96,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
 .doc .ic{width:44px;height:52px;background:var(--red);color:#fff;border-radius:4px;display:grid;place-items:center;font:700 13px Archivo}
 pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}
-.sched li{grid-template-columns:4.5em minmax(0,1fr)}.sched li>.tools{grid-column:2}.hb{grid-template-columns:minmax(0,7em) minmax(0,1fr) 2.5em}.tin svg{width:44px;height:44px}}
+.sched li{grid-template-columns:4.5em minmax(0,1fr)}.sched li>.tools{grid-column:2}.hb{grid-template-columns:minmax(0,7em) minmax(0,1fr) 2.5em}.tin svg{width:46px;height:54px}}
 @media(prefers-reduced-motion:no-preference){section{animation:in .25s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 #auth{min-height:70vh;display:grid;place-items:center;padding:24px}#auth[hidden],.who[hidden]{display:none}
 #auth form{width:min(420px,100%);display:grid;gap:14px}
@@ -104,7 +105,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header class="top"><div class="tin">
-<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="10" fill="#fff"/><path d="M32 9 C40 21 49 27 47 41 C45 51 39 56 32 56 C23 56 16 49 17 40 C18 32 24 29 24 21 C29 25 30 30 29 35 C34 29 35 20 32 9Z" fill="#e2001a"/><path d="M33 32 C36 38 40 41 39 47 C38 51 35 53 32 53 C28 53 25 50 26 46 C27 42 30 41 30 37 C32 39 32 41 32 43 C34 40 34 36 33 32Z" fill="#1d4fc4"/></svg>
+<svg viewBox="0 0 120 140" aria-hidden="true" class="logo"><rect width="120" height="140" rx="14" fill="#fff"/><g transform="translate(10 5)"><path fill="#e2001a" d="M50 128C22 128 6 108 6 82C6 60 16 44 22 24C26 36 30 43 37 46C39 29 48 14 62 2C60 20 66 34 74 48C78 54 80 58 80 62C84 60 87 57 88 53C93 63 95 74 95 84C95 108 78 128 50 128Z"/><path fill="#fff" d="M50 38L29 68H71Z"/><rect x="27" y="67" width="46" height="13" rx="2" fill="#fff"/><path fill="#fff" d="M30 79H70V127H30Z"/><path d="M29 71.5Q50 66.5 71 71.5" fill="none" stroke="#e2001a" stroke-width="1.8" stroke-linecap="round"/><g fill="#e2001a"><rect x="30.5" y="74.5" width="3" height="3"/><rect x="36.5" y="74" width="3" height="3"/><rect x="42.5" y="73.6" width="3" height="3"/><rect x="48.5" y="73.5" width="3" height="3"/><rect x="54.5" y="73.6" width="3" height="3"/><rect x="60.5" y="74" width="3" height="3"/><rect x="66.5" y="74.5" width="3" height="3"/><path d="M45 127V116A5 5 0 0 1 55 116V127Z"/></g><text x="50" y="104" text-anchor="middle" font-family="Archivo,Arial Black,Arial,sans-serif" font-weight="800" font-style="italic" font-size="14" fill="#e2001a">LB13</text></g></svg>
 <div><h1 id="lbName">Löschbezirk</h1><small id="lbSub">Verwaltung: Mitglieder, Dienste, Jahresplan, Einsätze und Dokumente</small></div>
 <div class="who" id="whoBox" hidden><span id="who"></span><br><button id="pwNew" type="button">Passwort ändern</button> <button id="logout" type="button">Abmelden</button></div>
 </div></header>
