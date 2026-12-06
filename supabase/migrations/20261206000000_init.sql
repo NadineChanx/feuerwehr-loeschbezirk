@@ -138,3 +138,18 @@ grant execute on function public.meine_rolle(), public.darf_lesen(), public.darf
 
 -- PDF-Anhang an Übungen
 alter table public.uebungen add column if not exists anhang text, add column if not exists anhang_name text;
+
+-- Events mit Einnahmen und Ausgaben
+create table if not exists public.events (
+  id uuid primary key default gen_random_uuid(),
+  titel text not null, datum date not null, zeit text, ort text, verantw text,
+  beschreibung text, notiz text, buchungen jsonb not null default '[]',
+  geaendert timestamptz not null default now()
+);
+alter table public.events enable row level security;
+create policy "lesen" on public.events for select to authenticated using (public.darf_lesen());
+create policy "anlegen" on public.events for insert to authenticated with check (public.darf_schreiben());
+create policy "ändern" on public.events for update to authenticated using (public.darf_schreiben()) with check (public.darf_schreiben());
+create policy "löschen" on public.events for delete to authenticated using (public.darf_schreiben());
+grant select, insert, update, delete on public.events to authenticated;
+alter publication supabase_realtime add table public.events;

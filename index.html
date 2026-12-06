@@ -80,6 +80,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
 .ov[hidden]{display:none}
 .dlg{background:var(--bg);border-radius:10px;width:min(720px,100%);padding:22px;border-top:8px solid var(--red)}.dlg.wide{width:min(1180px,100%)}
 .imp input,.imp select{min-height:38px;padding:5px 7px;font-size:15px}.imp td{padding:4px}.imp td:first-child{width:36px}.imp input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}.imp tr.dup td{opacity:.55}
+.ev{border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:14px;display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:16px;align-items:start;cursor:pointer}.ev:hover{background:var(--card)}.ev.past{opacity:.75}
+.money{font-variant-numeric:tabular-nums;white-space:nowrap}.plus{color:var(--ok)}.minus{color:var(--red2)}
+.bk{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em 9.5em 44px;gap:6px;align-items:center;margin-bottom:6px}.bk input,.bk select{min-height:38px;padding:5px 7px;font-size:15px}
+@media(max-width:600px){.ev{grid-template-columns:4.5em minmax(0,1fr)}.ev>.money{grid-column:2}.bk{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-bottom:8px;border-bottom:1px solid var(--line)}}
 .facts{display:grid;grid-template-columns:7em minmax(0,1fr);gap:6px 14px;margin:0}.facts dt{color:var(--mute);font-size:14px;font-weight:600}.facts dd{margin:0}
 .dlg form{display:grid;gap:14px;margin-top:16px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}.acts .sp{flex:1}
@@ -118,7 +122,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 <p class="note" id="authMsg" hidden></p></form></div>
 <div id="app" hidden>
 <nav aria-label="Bereiche"><div class="scroll" id="nav">
-<a href="#start">Übersicht</a><a href="#mitglieder">Mitglieder</a><a href="#dienste">Übungen &amp; Anwesenheit</a><a href="#statistik">Statistik</a><a href="#jahresplan">Jahresplan</a><a href="#einsaetze">Einsätze</a><a href="#dokumente">Dokumente</a><a href="#einstellungen">Einstellungen</a>
+<a href="#start">Übersicht</a><a href="#mitglieder">Mitglieder</a><a href="#dienste">Übungen &amp; Anwesenheit</a><a href="#statistik">Statistik</a><a href="#jahresplan">Jahresplan</a><a href="#einsaetze">Einsätze</a><a href="#events">Events</a><a href="#dokumente">Dokumente</a><a href="#einstellungen">Einstellungen</a>
 </div></nav>
 <main>
 <p class="note" id="loadNote">Daten werden geladen …</p>
@@ -187,6 +191,15 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 <div class="two"><div id="eList"></div><div><h3 style="margin-bottom:8px">Nach Kategorie</h3><div id="eKats"></div><h3 style="margin:24px 0 8px">Meiste Einsatzbeteiligung</h3><div id="eTop"></div></div></div>
 </section>
 
+<section id="v-events" hidden>
+<div class="bar"><h2>Events</h2><div class="tools">
+<select id="vYear" aria-label="Jahr" style="width:auto"></select>
+<button class="pri w" data-act="newEvent">+ Event</button></div></div>
+<p class="note" id="vErr" hidden></p>
+<div class="kpis" id="vKpis"></div>
+<div id="vList"></div>
+</section>
+
 <section id="v-dokumente" hidden>
 <div class="bar"><h2>Dokumente</h2><div class="tools">
 <input id="oSearch" type="search" placeholder="z. B. FwDV 3, Atemschutz …" style="width:240px" aria-label="Dokumente suchen">
@@ -245,7 +258,7 @@ ekat:['Brand','Technische Hilfe','ABC / Gefahrstoff','Brandmeldeanlage','Unwette
 okat:['FwDV','DGUV / UVV','Merkblatt','Ausbildung','Organisation','Sonstiges']};
 const STICH=['B1','B2','B3','B4','B BMA','TH1','TH2','TH3','TH Wasser','TH VU','ABC1','ABC2','Unwetter','Ölspur','Tür öffnen','Tierrettung','RD-Unterstützung'];
 
-const S={members:[],uebungen:[],termine:[],plan_dateien:[],einsaetze:[],dokumente:[],set:{...DEF}};
+const S={members:[],uebungen:[],termine:[],plan_dateien:[],einsaetze:[],dokumente:[],events:[],set:{...DEF}};
 let sb=null,me=null,rolle='',canWrite=false,selMember=null;const BUCKET='dateien';
 const cfg=k=>(Array.isArray(S.set[k])&&S.set[k].length?S.set[k]:DEF[k]);
 const mName=m=>m?`${m.nachname||''}, ${m.vorname||''}`.replace(/^, |, $/,''):'Unbekannt';
@@ -480,6 +493,41 @@ function renderEinsaetze(){
   $('#eTop').innerHTML=top.length?top.map(([m,n])=>`<div class="hb"><span>${esc(mName(m))}</span><div class="meter"><i style="width:${n/mt*100}%"></i></div><span class="n">${n}</span></div>`).join(''):'<p class="mute">Keine Daten.</p>';
 }
 
+/* ---------- Events ---------- */
+const eur=n=>Number(n||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const evSum=e=>{let ein=0,aus=0;for(const b of e.buchungen||[]){const v=Math.abs(+b.betrag||0);if(b.typ==='aus')aus+=v;else ein+=v}return {ein,aus,saldo:ein-aus}};
+function bkRow(b={}){return `<div class="bk"><select name="b_typ" aria-label="Art"><option value="aus"${b.typ!=='ein'?' selected':''}>Ausgabe</option><option value="ein"${b.typ==='ein'?' selected':''}>Einnahme</option></select><input name="b_text" placeholder="z. B. Getränke Metro, Eintritt, Spenden" value="${esc(b.text)}" aria-label="Beschreibung"><input name="b_betrag" type="number" step="0.01" min="0" placeholder="0,00 €" value="${esc(b.betrag)}" aria-label="Betrag"><input name="b_datum" type="date" value="${esc(b.datum||'')}" aria-label="Datum"><button type="button" class="sm" data-act="bkDel" aria-label="Posten entfernen">✕</button></div>`}
+function eventForm(e={}){
+  const bs=e.buchungen||[];
+  openDlg(e.id?'Event bearbeiten':'Neues Event',`
+  <div class="grid"><label>Name<input name="titel" required value="${esc(e.titel)}" placeholder="z. B. Fasching, Tag der offenen Tür"></label><label>Datum<input type="date" name="datum" required value="${esc(e.datum||today)}"></label><label>Uhrzeit<input type="time" name="zeit" value="${esc(e.zeit)}"></label></div>
+  <div class="grid"><label>Ort<input name="ort" value="${esc(e.ort)}"></label><label>Verantwortlich<input name="verantw" value="${esc(e.verantw)}"></label></div>
+  <label>Beschreibung &amp; Planung<textarea name="beschreibung" rows="3" placeholder="Was ist geplant, wer macht was, Aufgaben …">${esc(e.beschreibung)}</textarea></label>
+  <div><label style="margin-bottom:6px">Einnahmen &amp; Ausgaben</label><div id="bkList">${bs.map(bkRow).join('')}</div>
+  <div class="tools"><button type="button" class="sm" data-act="bkAdd">+ Posten</button><span class="small mute" id="bkSum"></span></div></div>
+  <label>Notizen &amp; Fazit<textarea name="notiz" rows="3" placeholder="Was lief gut, was beim nächsten Mal anders …">${esc(e.notiz)}</textarea></label>`,
+  async f=>{const typ=f.getAll('b_typ'),text=f.getAll('b_text'),bet=f.getAll('b_betrag'),dat=f.getAll('b_datum');
+    const buchungen=typ.map((t,i)=>({typ:t,text:text[i].trim(),betrag:Math.round(Math.abs(parseFloat(String(bet[i]).replace(',','.'))||0)*100)/100,datum:dat[i]||''})).filter(b=>b.text||b.betrag);
+    await save('events',e.id,{titel:f.get('titel').trim(),datum:f.get('datum'),zeit:f.get('zeit')||null,ort:f.get('ort'),verantw:f.get('verantw'),beschreibung:f.get('beschreibung'),notiz:f.get('notiz'),buchungen});toast('Event gespeichert')},
+  e.id&&(()=>confirmDlg(`Event „${e.titel}“ samt Einnahmen und Ausgaben löschen?`,()=>del('events',e.id))),'Speichern',true);
+  bkSum();
+}
+function bkSum(){const el=$('#bkSum');if(!el)return;let ein=0,aus=0;$('#dlgF').querySelectorAll('.bk').forEach(r=>{const v=Math.abs(parseFloat(r.querySelector('[name=b_betrag]').value)||0);if(r.querySelector('[name=b_typ]').value==='ein')ein+=v;else aus+=v});
+  el.textContent=`Einnahmen ${eur(ein)} · Ausgaben ${eur(aus)} · Ergebnis ${eur(ein-aus)}`}
+$('#dlgF').addEventListener('input',e=>{if(e.target.closest('.bk'))bkSum()});
+function evDetail(e){const s=evSum(e);
+  openDlg(e.titel,`<dl class="facts"><dt>Wann</dt><dd>${fd(e.datum)}${e.zeit?', '+esc(e.zeit)+' Uhr':''}</dd><dt>Ort</dt><dd>${esc(e.ort||'–')}</dd><dt>Verantwortlich</dt><dd>${esc(e.verantw||'–')}</dd><dt>Planung</dt><dd style="white-space:pre-wrap">${esc(e.beschreibung||'–')}</dd></dl>
+  ${(e.buchungen||[]).length?`<table><thead><tr><th>Posten</th><th class="n">Betrag</th></tr></thead><tbody>${e.buchungen.map(b=>`<tr><td>${esc(b.text)}${b.datum?` <span class="small mute">${fds(b.datum)}</span>`:''}</td><td class="n money ${b.typ==='ein'?'plus':'minus'}">${b.typ==='ein'?'+':'−'} ${eur(b.betrag)}</td></tr>`).join('')}<tr><td><b>Ergebnis</b></td><td class="n money"><b>${eur(s.saldo)}</b></td></tr></tbody></table>`:''}
+  <dl class="facts"><dt>Notizen</dt><dd style="white-space:pre-wrap">${esc(e.notiz||'–')}</dd></dl>`,null)}
+function renderEvents(){
+  const y=$('#vYear').value;const all=S.events.filter(e=>String(e.datum).startsWith(y));
+  const up=all.filter(e=>e.datum>=today).sort((a,b)=>a.datum.localeCompare(b.datum)),past=all.filter(e=>e.datum<today).sort((a,b)=>b.datum.localeCompare(a.datum));
+  const tot=all.reduce((t,e)=>{const s=evSum(e);t.ein+=s.ein;t.aus+=s.aus;return t},{ein:0,aus:0});
+  $('#vKpis').innerHTML=`<div class="kpi"><b>${up.length}</b><span>anstehende Events</span></div><div class="kpi"><b class="money">${eur(tot.ein)}</b><span>Einnahmen ${esc(y)}</span></div><div class="kpi"><b class="money">${eur(tot.aus)}</b><span>Ausgaben ${esc(y)}</span></div><div class="kpi"><b class="money ${tot.ein-tot.aus<0?'minus':''}">${eur(tot.ein-tot.aus)}</b><span>Ergebnis ${esc(y)}</span></div>`;
+  const card=e=>{const s=evSum(e);return `<div class="ev${e.datum<today?' past':''}" data-ev="${esc(e.id)}" tabindex="0" role="button"><div class="sched"><div class="d">${fds(e.datum)}<small>${WD[pd(e.datum).getDay()]}${e.zeit?' '+esc(e.zeit):''}</small></div></div><div><h3>${esc(e.titel)}</h3><span class="small mute">${[e.ort,e.verantw&&('Verantwortlich: '+e.verantw)].filter(Boolean).map(esc).join(' · ')}</span>${e.beschreibung?`<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(String(e.beschreibung).slice(0,220))}${String(e.beschreibung).length>220?' …':''}</p>`:''}</div><div class="money n">${(e.buchungen||[]).length?`<span class="plus">+ ${eur(s.ein)}</span><br><span class="minus">− ${eur(s.aus)}</span><br><b>${eur(s.saldo)}</b>`:'<span class="small mute">keine Posten</span>'}</div></div>`};
+  $('#vList').innerHTML=(up.length?`<h3 style="margin:6px 0 12px">Anstehend</h3>${up.map(card).join('')}`:'')+(past.length?`<h3 style="margin:22px 0 12px">Vergangen</h3>${past.map(card).join('')}`:'')||`<div class="empty">Noch keine Events für ${esc(y)}. Lege z. B. Fasching, das Sommerfest oder den Tag der offenen Tür mit „+ Event“ an.</div>`;
+}
+
 /* ---------- Dokumente ---------- */
 function docForm(d={}){
   openDlg(d.id?'Dokument bearbeiten':'Dokument hochladen',`
@@ -507,7 +555,7 @@ function renderStart(){
   const yl=S.uebungen.filter(u=>String(u.datum).startsWith(thisYear)&&u.datum<=today);const ey=S.einsaetze.filter(e=>String(e.datum).startsWith(thisYear));
   const act=S.members.filter(m=>m.aktiv!==false);const {rows}=computeStats(thisYear,'','');const q=rows.length?rows.reduce((s,r)=>s+r.q,0)/rows.length:0;
   $('#startKpis').innerHTML=`<div class="kpi"><b>${act.length}</b><span>aktive Mitglieder</span></div><div class="kpi"><b>${yl.length}</b><span>Übungen ${thisYear}</span></div><div class="kpi"><b>${num(q*100)} %</b><span>Ø Beteiligung ${thisYear}</span></div><div class="kpi"><b>${ey.length}</b><span>Einsätze ${thisYear}</span></div>`;
-  const nx=S.termine.filter(t=>t.datum>=today).sort((a,b)=>(a.datum+a.zeit).localeCompare(b.datum+b.zeit)).slice(0,6);
+  const nx=[...S.termine,...S.events.map(e=>({...e,art:'Event',verantw:e.verantw||e.ort}))].filter(t=>t.datum>=today).sort((a,b)=>(a.datum+(a.zeit||'')).localeCompare(b.datum+(b.zeit||''))).slice(0,6);
   $('#startNext').innerHTML=nx.length?nx.map(t=>`<li><div class="d">${fds(t.datum)}<small>${WD[pd(t.datum).getDay()]} ${esc(t.zeit||'')}</small></div><div><b>${esc(t.titel)}</b><br><span class="chip">${esc(t.art)}</span>${t.verantw?`<span class="small mute"> ${esc(t.verantw)}</span>`:''}</div></li>`).join(''):'<li class="empty" style="display:block">Keine anstehenden Termine. Trage den Jahresplan ein.</li>';
   const le=[...S.einsaetze].sort((a,b)=>(b.datum+b.alarm).localeCompare(a.datum+a.alarm)).slice(0,4);
   $('#startEins').innerHTML=le.length?`<table><tbody>${le.map(e=>`<tr class="click" data-edit="e:${esc(e.id)}"><td class="n">${fds(e.datum)}</td><td><span class="chip r">${esc(e.stichwort)}</span> ${esc(e.ort||'')}</td><td class="n">${(e.kraefte||[]).length} FA</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Noch keine Einsätze erfasst.</p>';
@@ -524,41 +572,42 @@ function renderFilters(){
   fillYear('#sYear',S.uebungen,'datum');fillSel('#sArt',cfg('arten'),'Alle Übungsarten');
   {const e=$('#sAbt'),had=e.options.length;fillSel('#sAbt',cfg('abteilungen'),'Alle Abteilungen');if(!had)e.value=cfg('abteilungen')[0]}
   fillYear('#pYear',[...S.termine,...S.plan_dateien.map(f=>({datum:f.jahr}))],'datum');
-  fillYear('#eYear',S.einsaetze,'datum');fillSel('#eKat',cfg('ekat'),'Alle Kategorien');fillSel('#oKat',cfg('okat'),'Alle Kategorien');
+  fillYear('#eYear',S.einsaetze,'datum');fillYear('#vYear',S.events,'datum');fillSel('#eKat',cfg('ekat'),'Alle Kategorien');fillSel('#oKat',cfg('okat'),'Alle Kategorien');
   $('#lbName').textContent=S.set.name||DEF.name;$('#lbSub').textContent=S.set.sub||DEF.sub;
 }
 function fillSettings(){const f=$('#setForm');if(f.contains(document.activeElement))return;f.name.value=S.set.name||'';f.sub.value=S.set.sub||'';for(const k of ['raenge','funktionen','abteilungen','arten','ekat','okat'])f[k].value=cfg(k).join('\n')}
 $('#setForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const d={name:f.name.value.trim(),sub:f.sub.value.trim()};for(const k of ['raenge','funktionen','abteilungen','arten','ekat','okat'])d[k]=lines(f[k].value);
   const {error}=await sb.from('settings').update({data:d}).eq('id',1);if(error)toast('Speichern fehlgeschlagen: '+error.message);else{S.set={...DEF,...d};renderAll();toast('Einstellungen gespeichert')}});
 
-function renderAll(){renderFilters();renderStart();renderMembers();renderDienste();renderStats();renderPlan();renderEinsaetze();renderDocs();fillSettings();applyRO()}
+function renderAll(){renderFilters();renderStart();renderMembers();renderDienste();renderStats();renderPlan();renderEinsaetze();renderEvents();renderDocs();fillSettings();applyRO()}
 function applyRO(){document.querySelectorAll('.w').forEach(e=>e.hidden=!canWrite);document.querySelectorAll('.up').forEach(e=>e.hidden=!canWrite);$('#roNote').hidden=canWrite||!me;document.querySelectorAll('.adm').forEach(e=>e.hidden=rolle!=='admin');renderUsers()}
 
 /* ---------- Events ---------- */
 ['#mSearch','#mAbt','#mFn'].forEach(s=>$(s).addEventListener('input',renderMembers));
 ['#dYear','#dArt'].forEach(s=>$(s).addEventListener('input',renderDienste));
 ['#sYear','#sArt','#sAbt'].forEach(s=>$(s).addEventListener('input',renderStats));
-$('#pYear').addEventListener('input',renderPlan);
+$('#pYear').addEventListener('input',renderPlan);$('#vYear').addEventListener('input',renderEvents);
 ['#eYear','#eKat','#eSearch'].forEach(s=>$(s).addEventListener('input',renderEinsaetze));
 ['#oSearch','#oKat'].forEach(s=>$(s).addEventListener('input',renderDocs));
 $('#sCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(renderStats.csv||'');toast('Tabelle kopiert, z. B. in Excel einfügen')}catch{toast('Kopieren nicht möglich')}});
 function onAct(e){
-  const t=e.target.closest('[data-act],[data-edit],[data-plan],[data-open],[data-delfile],[data-stat]');if(!t)return;
+  const t=e.target.closest('[data-act],[data-edit],[data-plan],[data-open],[data-delfile],[data-stat],[data-ev]');if(!t)return;
+  if(t.dataset.ev){const x=S.events.find(x=>x.id===t.dataset.ev);if(x)(canWrite?eventForm:evDetail)(x);return}
   if(t.dataset.open){e.preventDefault();const [c,id]=t.dataset.open.split(':');return openFile(c,id)}
   if(t.dataset.stat){selMember=selMember===t.dataset.stat?null:t.dataset.stat;renderStats();if(selMember)$('#sDetail').scrollIntoView({behavior:'smooth',block:'nearest'});return}
   if(t.dataset.edit){const [k,id]=t.dataset.edit.split(':');if(!canWrite){if(k==='u'){const x=S.uebungen.find(x=>x.id===id);if(x)uebDetail(x);return}return toast('Nur Ansicht: Bearbeiten nicht möglich.')}
     const map={m:['members',memberForm],u:['uebungen',uebForm],t:['termine',terminForm],e:['einsaetze',einsatzForm],o:['dokumente',docForm]}[k];const x=S[map[0]].find(x=>x.id===id);if(x)map[1](x);return}
   if(t.dataset.plan){const p=S.termine.find(x=>x.id===t.dataset.plan);if(p)uebForm({datum:p.datum,zeit:p.zeit,titel:p.titel,art:cfg('arten').includes(p.art)?p.art:cfg('arten')[0],leitung:p.verantw,ort:p.ort,plan_id:p.id,dauer:2});return}
   if(t.dataset.delfile){const [c,id]=t.dataset.delfile.split(':');const f=S[c].find(x=>x.id===id);if(f)confirmDlg(`„${f.titel||f.name}“ endgültig löschen?`,async()=>{if(f.pfad){await sb.storage.from(BUCKET).remove([f.pfad])}await del(c,id);toast('Gelöscht')});return}
-  ({newMember:()=>memberForm(),newUeb:()=>uebForm(),impPdf:()=>$('#impFile').click(),newTermin:()=>terminForm(),bulkPlan,newEinsatz:()=>einsatzForm(),newDoc:()=>docForm(),
+  ({newMember:()=>memberForm(),newUeb:()=>uebForm(),impPdf:()=>$('#impFile').click(),newTermin:()=>terminForm(),bulkPlan,newEinsatz:()=>einsatzForm(),newDoc:()=>docForm(),newEvent:()=>eventForm(),bkAdd:()=>{$('#bkList').insertAdjacentHTML('beforeend',bkRow({datum:today}));$('#bkList .bk:last-child [name=b_text]').focus()},bkDel:()=>{t.closest('.bk').remove();bkSum()},
     closeDlg,closeRd,closeDetail:()=>{selMember=null;renderStats()},dlgDel:()=>dlgDelete&&dlgDelete(),
     pickAll:()=>{$('#dlgF').querySelectorAll('.pick label:not([hidden]) input').forEach(i=>i.checked=true);pickCount()},pickNone:()=>{$('#dlgF').querySelectorAll('.pick input').forEach(i=>i.checked=false);pickCount()}}[t.dataset.act]||(()=>{}))();
 }
 document.addEventListener('click',onAct);
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr.click'))onAct(e)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr.click,.ev'))onAct(e)});
 
 /* ---------- Routing ---------- */
-const VIEWS=['start','mitglieder','dienste','statistik','jahresplan','einsaetze','dokumente','einstellungen'];
+const VIEWS=['start','mitglieder','dienste','statistik','jahresplan','einsaetze','events','dokumente','einstellungen'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'start';VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
   document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));$('#nav a[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 addEventListener('hashchange',route);route();
@@ -574,8 +623,8 @@ document.addEventListener('click',e=>{const id=e.target.dataset?.deluser;if(!id)
   confirmDlg(`Zugang für ${u?.email||'diesen Benutzer'} entfernen? Das Konto kann sich danach nicht mehr anmelden, bis es neu freigegeben wird.`,async()=>{const {error}=await sb.from('app_users').update({rolle:'wartend'}).eq('user_id',id);if(error)throw new Error(error.message);loadUsers()})});
 
 /* ---------- Daten ---------- */
-const TABLES=['members','uebungen','termine','plan_dateien','einsaetze','dokumente'];
-const ORDER={members:'nachname',uebungen:'datum',termine:'datum',plan_dateien:'jahr',einsaetze:'datum',dokumente:'titel'};
+const TABLES=['members','uebungen','termine','plan_dateien','einsaetze','dokumente','events'];
+const ORDER={members:'nachname',uebungen:'datum',termine:'datum',plan_dateien:'jahr',einsaetze:'datum',dokumente:'titel',events:'datum'};
 let rt=0;const schedule=()=>{cancelAnimationFrame(rt);rt=requestAnimationFrame(renderAll)};
 async function reload(t){if(t==='settings'){const {data}=await sb.from('settings').select('data').eq('id',1).maybeSingle();S.set={...DEF,...(data?.data||{})};schedule();return}
   if(!TABLES.includes(t))return;const {data,error}=await sb.from(t).select('*').order(ORDER[t]).limit(5000);if(error)throw error;
@@ -588,7 +637,9 @@ async function startApp(){
   $('#who').textContent=me.email+' · '+(ROLLEN[rolle]||rolle);
   if(rolle==='wartend'){$('#loadNote').textContent='Dein Konto ist angelegt, wartet aber noch auf Freigabe durch einen Admin des Löschbezirks.';canWrite=false;applyRO();return}
   canWrite=rolle==='admin'||rolle==='schreiben';
-  try{await Promise.all([...TABLES,'settings'].map(reload));$('#loadNote').hidden=true}catch(e){$('#loadNote').textContent='Fehler beim Laden: '+(e?.message||e)}
+  const res=await Promise.allSettled([...TABLES,'settings'].map(reload));const bad=[...TABLES,'settings'].filter((t,i)=>res[i].status==='rejected');
+  const evBad=bad.includes('events');$('#vErr').hidden=!evBad;if(evBad)$('#vErr').textContent='Die Tabelle für Events fehlt noch in Supabase. Bitte das SQL-Update ausführen, dann neu laden.';
+  const other=bad.filter(t=>t!=='events');if(other.length){$('#loadNote').textContent='Fehler beim Laden von: '+other.join(', ')+' ('+(res.find(x=>x.status==='rejected')?.reason?.message||'')+')'}else $('#loadNote').hidden=true;
   if(!channel)channel=sb.channel('fw').on('postgres_changes',{event:'*',schema:'public'},p=>{reload(p.table).catch(()=>{})}).subscribe();
   loadUsers();applyRO();
 }
