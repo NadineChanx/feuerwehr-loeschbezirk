@@ -130,9 +130,10 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 <header class="top"><div class="tin">
 <svg viewBox="0 0 120 140" aria-hidden="true" class="logo"><rect width="120" height="140" rx="14" fill="#fff"/><g transform="translate(10 5)"><path fill="#e2001a" d="M50 128C22 128 6 108 6 82C6 60 16 44 22 24C26 36 30 43 37 46C39 29 48 14 62 2C60 20 66 34 74 48C78 54 80 58 80 62C84 60 87 57 88 53C93 63 95 74 95 84C95 108 78 128 50 128Z"/><path fill="#fff" d="M50 38L29 68H71Z"/><rect x="27" y="67" width="46" height="13" rx="2" fill="#fff"/><path fill="#fff" d="M30 79H70V127H30Z"/><path d="M29 71.5Q50 66.5 71 71.5" fill="none" stroke="#e2001a" stroke-width="1.8" stroke-linecap="round"/><g fill="#e2001a"><rect x="30.5" y="74.5" width="3" height="3"/><rect x="36.5" y="74" width="3" height="3"/><rect x="42.5" y="73.6" width="3" height="3"/><rect x="48.5" y="73.5" width="3" height="3"/><rect x="54.5" y="73.6" width="3" height="3"/><rect x="60.5" y="74" width="3" height="3"/><rect x="66.5" y="74.5" width="3" height="3"/><path d="M45 127V116A5 5 0 0 1 55 116V127Z"/></g><text x="50" y="104" text-anchor="middle" font-family="Archivo,Arial Black,Arial,sans-serif" font-weight="800" font-style="italic" font-size="14" fill="#e2001a">LB13</text></g></svg>
 <div><h1 id="lbName">Löschbezirk</h1><small id="lbSub">Verwaltung: Mitglieder, Dienste, Jahresplan, Einsätze und Dokumente</small></div>
-<div class="who" id="whoBox" hidden><span id="who"></span><div class="whoBtns"><button id="pwNew" type="button">Passwort ändern</button><button id="logout" type="button">Abmelden</button><a class="gear" href="#einstellungen" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg></a></div></div>
+<div class="who" id="whoBox" hidden><span id="who"></span><div class="whoBtns"><button id="pwNew" type="button">Profil</button><button id="logout" type="button">Abmelden</button><a class="gear" href="#einstellungen" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg></a></div></div>
 </div></header>
 <div id="auth" hidden><form id="authF"><h2>Anmelden</h2><p class="mute">Zugang nur für Mitglieder des Löschbezirks. Neue Konten schaltet ein Admin frei.</p>
+<label>Name <span class="small">(nur beim Konto anlegen)</span><input name="name" autocomplete="name" placeholder="Vorname Nachname"></label>
 <label>E-Mail<input type="email" name="email" required autocomplete="email"></label>
 <label>Passwort<input type="password" name="pw" minlength="8" autocomplete="current-password"></label>
 <div class="tools"><button class="pri" value="login">Anmelden</button><button value="signup">Konto anlegen</button><button value="reset" formnovalidate>Passwort vergessen</button></div>
@@ -681,7 +682,7 @@ $('#setForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.t
   const {error}=await sb.from('settings').update({data:d}).eq('id',1);if(error)toast('Speichern fehlgeschlagen: '+error.message);else{S.set={...DEF,...d};renderAll();toast('Einstellungen gespeichert')}});
 
 function renderAll(){renderFilters();renderStart();renderMembers();renderDienste();renderStats();renderPlan();renderEinsaetze();renderEvents();renderLehrgaenge();renderDocs();fillSettings();applyRO()}
-function applyRO(){document.querySelectorAll('.w').forEach(e=>e.hidden=!canWrite);document.querySelectorAll('.up').forEach(e=>e.hidden=!canWrite);$('#roNote').hidden=canWrite||!me;document.querySelectorAll('.adm').forEach(e=>e.hidden=rolle!=='admin');renderUsers()}
+function applyRO(){document.querySelectorAll('.w').forEach(e=>e.hidden=!canWrite);document.querySelectorAll('.up').forEach(e=>e.hidden=!canWrite);$('#roNote').hidden=canWrite||!me;document.querySelectorAll('.adm').forEach(e=>e.hidden=rolle!=='admin');setWho();renderUsers()}
 
 /* ---------- Events ---------- */
 ['#mSearch','#mAbt','#mFn'].forEach(s=>$(s).addEventListener('input',renderMembers));
@@ -734,8 +735,8 @@ let channel=null;
 async function startApp(){
   $('#loadNote').hidden=false;$('#loadNote').textContent='Daten werden geladen …';
   const {data:u,error:ue}=await sb.from('app_users').select('rolle').eq('user_id',me.id).maybeSingle();rolle=u?.rolle||'wartend';
-  if(ue){$('#loadNote').textContent='Fehler beim Lesen der Rolle: '+ue.message+' (Ist das SQL-Skript in Supabase ausgeführt?)';$('#who').textContent=me.email;canWrite=false;applyRO();return}
-  $('#who').textContent=me.email+' · '+(ROLLEN[rolle]||rolle);
+  if(ue){$('#loadNote').textContent='Fehler beim Lesen der Rolle: '+ue.message+' (Ist das SQL-Skript in Supabase ausgeführt?)';setWho();canWrite=false;applyRO();return}
+  setWho();
   if(rolle==='wartend'){$('#loadNote').textContent='Dein Konto ist angelegt, wartet aber noch auf Freigabe durch einen Admin des Löschbezirks.';canWrite=false;applyRO();return}
   canWrite=rolle==='admin'||rolle==='schreiben';
   const res=await Promise.allSettled([...TABLES,'settings'].map(reload));const bad=[...TABLES,'settings'].filter((t,i)=>res[i].status==='rejected');
@@ -749,18 +750,24 @@ function showAuth(show){$('#auth').hidden=!show;$('#app').hidden=show;$('#whoBox
 $('#authF').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,mode=e.submitter?.value||'login',msg=$('#authMsg');msg.hidden=false;msg.textContent='Bitte warten …';
   const email=f.email.value.trim(),password=f.pw.value;
   if(mode==='reset'){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});msg.textContent=error?error.message:'Falls das Konto existiert, kommt gleich eine E-Mail zum Zurücksetzen.';return}
-  if(mode==='signup'){const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});
+  if(mode==='signup'){if(!f.name.value.trim()){msg.textContent='Bitte gib deinen Namen ein.';return}const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0],data:{name:f.name.value.trim()}}});
     msg.textContent=error?error.message:(data.session?'Konto angelegt.':'Konto angelegt. Bitte bestätige den Link in der E-Mail und melde dich dann an.');return}
   const {error}=await sb.auth.signInWithPassword({email,password});msg.textContent=error?'Anmeldung fehlgeschlagen: '+error.message:''});
 $('#logout').addEventListener('click',()=>sb.auth.signOut());
-$('#pwNew').addEventListener('click',()=>openDlg('Neues Passwort setzen','<label>Neues Passwort (mind. 8 Zeichen)<input type="password" name="pw" minlength="8" required autocomplete="new-password"></label>',async f=>{const {error}=await sb.auth.updateUser({password:f.get('pw')});if(error)throw new Error(error.message);toast('Passwort geändert')}));
+function myName(){const n=(me?.user_metadata?.name||'').trim();if(n)return n;const m=S.members.find(m=>m.mail&&me?.email&&m.mail.trim().toLowerCase()===me.email.toLowerCase());return m?`${m.vorname||''} ${m.nachname||''}`.trim():(me?.email||'')}
+function setWho(){if(!me)return;const w=$('#who');w.textContent=myName()+(rolle?' · '+(ROLLEN[rolle]||rolle):'');w.title=me.email||''}
+function profilDlg(recovery){openDlg(recovery?'Neues Passwort setzen':'Profil',`${recovery?'':`<label>Name (wird oben rechts angezeigt)<input name="name" value="${esc(me?.user_metadata?.name||myName())}" autocomplete="name"></label><p class="small mute" style="margin:0">Angemeldet als ${esc(me?.email||'')}</p>`}
+  <label>${recovery?'Neues Passwort':'Neues Passwort (leer lassen, um es nicht zu ändern)'} <input type="password" name="pw" minlength="8"${recovery?' required':''} autocomplete="new-password"></label>`,
+  async f=>{const upd={};if(!recovery)upd.data={name:(f.get('name')||'').trim()};if(f.get('pw'))upd.password=f.get('pw');
+    const {data,error}=await sb.auth.updateUser(upd);if(error)throw new Error(error.message);if(data?.user)me=data.user;setWho();toast(upd.password?'Profil und Passwort gespeichert':'Profil gespeichert')})}
+$('#pwNew').addEventListener('click',()=>profilDlg(false));
 (async()=>{
   const C=window.FW_CONFIG||{};
   if(!C.url||!C.anonKey||!window.supabase){showAuth(true);$('#authF').hidden=true;$('#authMsg').hidden=false;$('#authMsg').textContent='Supabase ist noch nicht verbunden: bitte URL und anon-Key in config.js eintragen.';return}
   sb=window.supabase.createClient(C.url,C.anonKey);
   let started;
   sb.auth.onAuthStateChange((ev,session)=>{
-    if(ev==='PASSWORD_RECOVERY')setTimeout(()=>$('#pwNew').click(),300);
+    if(ev==='PASSWORD_RECOVERY')setTimeout(()=>profilDlg(true),300);
     const uid=session?.user?.id||null;if(uid===started)return;started=uid;
     if(session){me=session.user;showAuth(false);setTimeout(startApp,0)}
     else{me=null;rolle='';canWrite=false;for(const t of TABLES)S[t]=[];showAuth(true);$('#authMsg').hidden=true}
