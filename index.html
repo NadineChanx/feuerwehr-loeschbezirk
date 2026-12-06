@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Löschbezirk Verwaltung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sachlich, einsatzbereit, wie eine gute Wachen-Software.
+   IDEA: die Einsatzleittafel der Wache, rot lackiert mit Warnmarkierung.
+   PICTURE: die Arbeitslisten selbst, darüber ein rotes Fahrzeugband mit Warnstreifen.
+   COLOUR and TYPE: Feuerwehrrot, Anthrazit, Weiß, Signalgelb als Akzent; Barlow Condensed wie Fahrzeugbeschriftung, Barlow für Text.
+   LAYOUT: rotes Kopfband, Reiter-Leiste, darunter je Bereich Werkzeugzeile und Liste. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121314);--ink:light-dark(#1b1d20,#ecebe8);--mute:light-dark(#5d6168,#a3a7ad);
+--line:light-dark(#e2e1de,#2c2e31);--card:light-dark(#f5f4f2,#1b1c1e);--red:#c8102e;--red2:light-dark(#a00c24,#e2324c);
+--yel:#ffcc00;--ok:light-dark(#1d7a3d,#5ccf83);--chip:light-dark(#efeeec,#26282b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:32px}h3{font-size:22px}
+.top{background:var(--red);color:#fff;position:relative}
+.top::after{content:"";display:block;height:10px;background:repeating-linear-gradient(-45deg,var(--red) 0 14px,#fff 14px 28px)}
+.tin{max-width:1240px;margin:auto;padding:22px max(5vw,16px) 18px;display:flex;gap:18px;align-items:center}
+.tin svg{width:58px;height:58px;flex:none}
+.tin small{display:block;font-size:15px;opacity:.85;font-weight:500}
+nav{background:#1b1d20;position:sticky;top:0;z-index:5}
+nav .scroll{display:flex;max-width:1240px;margin:auto;padding:0 max(5vw,16px);gap:2px}
+nav a{color:#d9d9d9;text-decoration:none;font:600 18px "Barlow Condensed",sans-serif;padding:12px 14px;white-space:nowrap;border-bottom:4px solid transparent;min-height:44px}
+nav a:hover{color:#fff}nav a[aria-current]{color:#fff;border-color:var(--yel)}
+main{max-width:1240px;margin:auto;padding:28px max(5vw,16px) 64px}
+section[hidden]{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.pri,.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.pri:hover{background:#a00c24}button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+button.danger{color:var(--red2);border-color:currentColor}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,select,textarea{font:16px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-weight:600;font-size:14px;color:var(--mute)}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:26px}
+.kpi{background:var(--bg);padding:16px 18px}
+.kpi b{display:block;font:700 clamp(32px,4vw,44px)/1 "Barlow Condensed",sans-serif}
+.kpi span{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
+.chip{display:inline-block;background:var(--chip);border-radius:4px;padding:1px 8px;font-size:14px;margin:2px 4px 2px 0;white-space:nowrap}
+.chip.r{background:var(--red);color:#fff}.chip.g{background:var(--ok);color:#fff}
+.mute{color:var(--mute)}.small{font-size:14px}
+.empty{border:2px dashed var(--line);border-radius:8px;padding:28px;text-align:center;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.sched{list-style:none;margin:0;padding:0}
+.sched li{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.sched .d{font:700 24px/1 "Barlow Condensed",sans-serif;white-space:nowrap}.sched .d small{display:block;font:500 14px Barlow;color:var(--mute);margin-top:4px}
+.sched li.past{opacity:.6}
+.month{font:700 20px "Barlow Condensed",sans-serif;color:var(--red2);margin:22px 0 2px;border-bottom:2px solid var(--red);padding-bottom:4px}
+.meter{background:var(--chip);border-radius:3px;height:10px;width:100%;min-width:60px}
+.meter i{display:block;height:100%;background:var(--red);border-radius:3px}
+.cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:200px;border-bottom:2px solid var(--ink);padding-top:22px}
+.cols div{background:var(--red);border-radius:3px 3px 0 0;position:relative;min-height:2px}
+.cols div span{position:absolute;top:-21px;left:0;right:0;text-align:center;font-size:13px;font-weight:600}
+.mlab{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;font-size:13px;color:var(--mute);text-align:center;margin-top:4px}
+.hb{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 3em;gap:10px;align-items:center;padding:6px 0}
+.hb .meter{height:16px}
+.card{background:var(--card);border-radius:8px;padding:18px;margin-bottom:18px}
+.ov{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:20;overflow:auto}
+.ov[hidden]{display:none}
+.dlg{background:var(--bg);border-radius:10px;width:min(720px,100%);padding:22px;border-top:8px solid var(--red)}
+.dlg form{display:grid;gap:14px;margin-top:16px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}.acts .sp{flex:1}
+.pick{border:1px solid var(--line);border-radius:6px;max-height:300px;overflow:auto;padding:6px 10px}
+.pick label{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:400;font-size:16px;padding:6px 0;min-height:40px}
+.pick input{width:22px;height:22px;min-height:0;flex:none;margin:0;accent-color:var(--red)}
+.fns{display:flex;flex-wrap:wrap;gap:4px 14px}.fns label{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:400;font-size:15px;min-height:36px}
+.fns input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--red)}
+.reader{width:min(1100px,100%);height:88vh;display:flex;flex-direction:column}
+.reader iframe{flex:1;border:0;background:#fff;border-radius:6px;margin-top:12px;width:100%}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1b1d20;color:#fff;padding:12px 18px;border-radius:6px;z-index:30;max-width:90vw}
+.toast[hidden]{display:none}
+.note{background:light-dark(#fff6cc,#3a3313);border-left:5px solid var(--yel);padding:10px 14px;border-radius:4px;margin-bottom:18px}
+.note[hidden]{display:none}
+.doc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.doc .ic{width:44px;height:52px;background:var(--red);color:#fff;border-radius:4px;display:grid;place-items:center;font:700 13px "Barlow Condensed"}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}
+.sched li{grid-template-columns:4.5em minmax(0,1fr)}.sched li>.tools{grid-column:2}.hb{grid-template-columns:minmax(0,7em) minmax(0,1fr) 2.5em}.tin svg{width:44px;height:44px}}
+@media(prefers-reduced-motion:no-preference){section{animation:in .25s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+#auth{min-height:70vh;display:grid;place-items:center;padding:24px}#auth[hidden],.who[hidden]{display:none}
+#auth form{width:min(420px,100%);display:grid;gap:14px}
+.who{margin-left:auto;text-align:right;font-size:14px}.who button{background:transparent;color:#fff;border-color:rgb(255 255 255/.5);min-height:36px;padding:4px 10px;font-size:14px;margin-top:4px}
+@media(max-width:600px){.tin{flex-wrap:wrap}.who{margin-left:0;text-align:left;width:100%}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="top"><div class="tin">
+<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 L56 12 V30 C56 46 45 56 32 61 C19 56 8 46 8 30 V12 Z" fill="#fff"/><path d="M32 8 L51 15 V30 C51 43 42 51 32 55 C22 51 13 43 13 30 V15 Z" fill="#c8102e"/><path d="M32 18 C36 25 41 28 39 36 C38 41 35 44 32 44 C27 44 24 40 25 35 C26 31 29 30 29 26 C31 28 31 30 31 32 C33 29 34 24 32 18Z" fill="#ffcc00"/></svg>
+<div><h1 id="lbName">Löschbezirk</h1><small id="lbSub">Verwaltung: Mitglieder, Dienste, Jahresplan, Einsätze und Dokumente</small></div>
+<div class="who" id="whoBox" hidden><span id="who"></span><br><button id="pwNew" type="button">Passwort ändern</button> <button id="logout" type="button">Abmelden</button></div>
+</div></header>
+<div id="auth" hidden><form id="authF"><h2>Anmelden</h2><p class="mute">Zugang nur für Mitglieder des Löschbezirks. Neue Konten schaltet ein Admin frei.</p>
+<label>E-Mail<input type="email" name="email" required autocomplete="email"></label>
+<label>Passwort<input type="password" name="pw" minlength="8" autocomplete="current-password"></label>
+<div class="tools"><button class="pri" value="login">Anmelden</button><button value="signup">Konto anlegen</button><button value="reset" formnovalidate>Passwort vergessen</button></div>
+<p class="note" id="authMsg" hidden></p></form></div>
+<div id="app" hidden>
+<nav aria-label="Bereiche"><div class="scroll" id="nav">
+<a href="#start">Übersicht</a><a href="#mitglieder">Mitglieder</a><a href="#dienste">Übungen &amp; Anwesenheit</a><a href="#statistik">Statistik</a><a href="#jahresplan">Jahresplan</a><a href="#einsaetze">Einsätze</a><a href="#dokumente">Dokumente</a><a href="#einstellungen">Einstellungen</a>
+</div></nav>
+<main>
+<p class="note" id="loadNote">Daten werden geladen …</p>
+<p class="note" id="roNote" hidden>Du kannst diese Seite nur ansehen. Zum Bearbeiten braucht dein Konto die Rolle „Schreiben“ oder „Admin“.</p>
+
+<section id="v-start">
+<div class="kpis" id="startKpis"></div>
+<div class="two">
+<div><div class="bar"><h2>Nächste Termine</h2><a class="btn" href="#jahresplan">Jahresplan</a></div><ul class="sched" id="startNext"></ul></div>
+<div><div class="bar"><h2>Letzte Einsätze</h2><a class="btn" href="#einsaetze">Alle</a></div><div id="startEins"></div>
+<div class="bar" style="margin-top:28px"><h2>Letzte Übungen</h2><a class="btn" href="#dienste">Alle</a></div><div id="startUeb"></div></div>
+</div>
+</section>
+
+<section id="v-mitglieder" hidden>
+<div class="bar"><h2>Mitglieder</h2><div class="tools">
+<input id="mSearch" type="search" placeholder="Suchen …" style="width:200px" aria-label="Mitglieder suchen">
+<select id="mAbt" aria-label="Abteilung" style="width:auto"></select>
+<select id="mFn" aria-label="Funktion" style="width:auto"></select>
+<button class="pri w" data-act="newMember">+ Mitglied</button></div></div>
+<p class="mute small" id="mCount"></p>
+<div id="mList"></div>
+</section>
+
+<section id="v-dienste" hidden>
+<div class="bar"><h2>Übungen &amp; Anwesenheit</h2><div class="tools">
+<select id="dYear" aria-label="Jahr" style="width:auto"></select>
+<select id="dArt" aria-label="Art" style="width:auto"></select>
+<button class="pri w" data-act="newUeb">+ Übung erfassen</button></div></div>
+<div id="dList"></div>
+</section>
+
+<section id="v-statistik" hidden>
+<div class="bar"><h2>Statistik</h2><div class="tools">
+<select id="sYear" aria-label="Jahr" style="width:auto"></select>
+<select id="sArt" aria-label="Übungsart" style="width:auto"></select>
+<select id="sAbt" aria-label="Abteilung" style="width:auto"></select>
+<button id="sCopy">Als CSV kopieren</button></div></div>
+<div class="kpis" id="sKpis"></div>
+<div class="two">
+<div><h3 style="margin-bottom:10px">Beteiligung je Mitglied</h3><p class="mute small">Quote = besuchte Dienste geteilt durch Dienste seit Eintritt im gewählten Jahr. Zeile anklicken für Details.</p><div id="sTable"></div></div>
+<div><div id="sDetail"></div><h3>Dienste je Monat</h3><p class="mute small">Zahl über dem Balken: Anzahl Dienste. Darunter: Ø Teilnehmende.</p><div id="sMonths"></div>
+<h3 style="margin-top:26px">Nach Übungsart</h3><div id="sArts"></div></div>
+</div>
+</section>
+
+<section id="v-jahresplan" hidden>
+<div class="bar"><h2>Jahresplan</h2><div class="tools">
+<select id="pYear" aria-label="Jahr" style="width:auto"></select>
+<button class="w" data-act="bulkPlan">Termine einfügen</button>
+<button class="pri w" data-act="newTermin">+ Termin</button></div></div>
+<div class="two"><div id="pList"></div>
+<div><div class="card"><h3>Jahresplan als Datei</h3><p class="mute small">PDF oder Bild des offiziellen Dienstplans ablegen.</p>
+<div id="pFiles"></div><div class="w up"><label>Datei hochladen<input type="file" id="pUpload" accept="application/pdf,image/*"></label></div></div></div></div>
+</section>
+
+<section id="v-einsaetze" hidden>
+<div class="bar"><h2>Einsätze</h2><div class="tools">
+<input id="eSearch" type="search" placeholder="Suchen …" style="width:180px" aria-label="Einsätze suchen">
+<select id="eYear" aria-label="Jahr" style="width:auto"></select>
+<select id="eKat" aria-label="Kategorie" style="width:auto"></select>
+<button class="pri w" data-act="newEinsatz">+ Einsatz</button></div></div>
+<div class="kpis" id="eKpis"></div>
+<div class="two"><div id="eList"></div><div><h3 style="margin-bottom:8px">Nach Kategorie</h3><div id="eKats"></div><h3 style="margin:24px 0 8px">Meiste Einsatzbeteiligung</h3><div id="eTop"></div></div></div>
+</section>
+
+<section id="v-dokumente" hidden>
+<div class="bar"><h2>Dokumente</h2><div class="tools">
+<input id="oSearch" type="search" placeholder="z. B. FwDV 3, Atemschutz …" style="width:240px" aria-label="Dokumente suchen">
+<select id="oKat" aria-label="Kategorie" style="width:auto"></select>
+<button class="pri w up" data-act="newDoc">+ Dokument hochladen</button></div></div>
+<p class="mute small">PDFs bis 20 MB. Ein Klick auf den Titel öffnet das Dokument zum Lesen.</p>
+<div id="oList"></div>
+</section>
+
+<section id="v-einstellungen" hidden>
+<h2 style="margin-bottom:16px">Einstellungen</h2>
+<form id="setForm" class="grid" style="align-items:start">
+<label>Name des Löschbezirks<input name="name" placeholder="z. B. Löschbezirk Musterdorf"></label>
+<label>Untertitel<input name="sub" placeholder="z. B. Freiwillige Feuerwehr Musterstadt"></label>
+<label>Dienstgrade (einer pro Zeile)<textarea name="raenge" rows="8"></textarea></label>
+<label>Funktionen &amp; Qualifikationen<textarea name="funktionen" rows="8"></textarea></label>
+<label>Abteilungen<textarea name="abteilungen" rows="5"></textarea></label>
+<label>Übungsarten<textarea name="arten" rows="6"></textarea></label>
+<label>Einsatzkategorien<textarea name="ekat" rows="6"></textarea></label>
+<label>Dokumentkategorien<textarea name="okat" rows="6"></textarea></label>
+<div class="acts adm" style="grid-column:1/-1;justify-content:flex-start"><button class="pri">Einstellungen speichern</button></div>
+</form>
+<div class="adm" style="margin-top:36px"><h2 style="margin-bottom:8px">Benutzer &amp; Rechte</h2><p class="mute small">Neue Konten warten auf Freigabe. „Schreiben“ darf alles eintragen und hochladen, „Nur lesen“ darf alles ansehen.</p><div id="uList"></div></div>
+</section>
+</main>
+</div>
+
+<div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT"></h2><form id="dlgF"></form></div></div>
+<div class="ov" id="rd" hidden><div class="dlg reader" role="dialog" aria-modal="true"><div class="bar" style="margin:0"><h3 id="rdT"></h3><div class="tools"><a class="btn" id="rdA" target="_blank" rel="noopener">In neuem Fenster öffnen</a><button data-act="closeRd">Schließen</button></div></div><iframe id="rdF" title="Dokument"></iframe></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const now=new Date();
+const today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const thisYear=String(now.getFullYear());
+const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const MONL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const pd=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?new Date(y,(m||1)-1,d||1):null};
+const fd=s=>{const d=pd(s);return d?`${WD[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`:''};
+const fds=s=>{const d=pd(s);return d?`${pad(d.getDate())}.${pad(d.getMonth()+1)}.`:''};
+const num=(n,k=0)=>Number(n||0).toLocaleString('de-DE',{maximumFractionDigits:k,minimumFractionDigits:k});
+const lines=t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);
+const safeUrl=u=>typeof u==='string'&&(u.startsWith('/_blob/')||u.startsWith('https://'))?u:'';
+
+const DEF={name:'Löschbezirk',sub:'Verwaltung: Mitglieder, Dienste, Jahresplan, Einsätze und Dokumente',
+raenge:['Feuerwehrmann-Anwärter/in','Feuerwehrmann/-frau','Oberfeuerwehrmann/-frau','Hauptfeuerwehrmann/-frau','Unterbrandmeister/in','Brandmeister/in','Oberbrandmeister/in','Hauptbrandmeister/in','Brandinspektor/in','Brandoberinspektor/in','Brandamtmann/-frau'],
+funktionen:['Löschbezirksführer/in','Stellv. Löschbezirksführer/in','Zugführer/in','Gruppenführer/in','Truppführer/in','Maschinist/in','Atemschutzgeräteträger/in','Sprechfunker/in','Sanitäter/in','Gerätewart/in','Atemschutzgerätewart/in','Jugendwart/in','Sicherheitsbeauftragte/r','Kassierer/in','Schriftführer/in'],
+abteilungen:['Einsatzabteilung','Jugendfeuerwehr','Ehrenabteilung','Unterstützungsabteilung'],
+arten:['Übungsdienst','Atemschutz','Maschinisten','Erste Hilfe','Unterricht / Theorie','Führungskräfte','Gemeinsame Übung','Sonderdienst'],
+ekat:['Brand','Technische Hilfe','ABC / Gefahrstoff','Brandmeldeanlage','Unwetter','Sonstiges'],
+okat:['FwDV','DGUV / UVV','Merkblatt','Ausbildung','Organisation','Sonstiges']};
+const STICH=['B1','B2','B3','B4','B BMA','TH1','TH2','TH3','TH Wasser','TH VU','ABC1','ABC2','Unwetter','Ölspur','Tür öffnen','Tierrettung','RD-Unterstützung'];
+
+const S={members:[],uebungen:[],termine:[],plan_dateien:[],einsaetze:[],dokumente:[],set:{...DEF}};
+let sb=null,me=null,rolle='',canWrite=false,selMember=null;const BUCKET='dateien';
+const cfg=k=>(Array.isArray(S.set[k])&&S.set[k].length?S.set[k]:DEF[k]);
+const mName=m=>m?`${m.nachname||''}, ${m.vorname||''}`.replace(/^, |, $/,''):'Unbekannt';
+const byName=(a,b)=>mName(a).localeCompare(mName(b),'de');
+const memberById=id=>S.members.find(m=>m.id===id);
+const opts=(arr,sel,all)=>(all?`<option value="">${esc(all)}</option>`:'')+arr.map(v=>`<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
+const years=(arr,f)=>{const s=new Set([thisYear]);arr.forEach(x=>{const y=String(x[f]||'').slice(0,4);if(/^\d{4}$/.test(y))s.add(y)});return [...s].sort().reverse()};
+
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)}
+
+/* ---------- Dialog ---------- */
+let dlgSubmit=null,dlgDelete=null;
+function openDlg(title,inner,onSubmit,onDelete,saveLabel='Speichern'){
+  $('#dlgT').textContent=title;
+  $('#dlgF').innerHTML=inner+`<p class="note" id="dlgErr" hidden></p><div class="acts">${onDelete?'<button type="button" class="danger" data-act="dlgDel">Löschen</button>':''}<span class="sp"></span><button type="button" data-act="closeDlg">Abbrechen</button>${onSubmit?`<button class="pri">${esc(saveLabel)}</button>`:''}</div>`;
+  dlgSubmit=onSubmit;dlgDelete=onDelete;$('#ov').hidden=false;
+  setTimeout(()=>$('#dlgF').querySelector('input,select,textarea')?.focus(),30);
+}
+function closeDlg(){$('#ov').hidden=true;$('#dlgF').innerHTML='';dlgSubmit=dlgDelete=null}
+function confirmDlg(text,fn){openDlg('Wirklich löschen?',`<p>${esc(text)}</p>`,async()=>{await fn()},null,'Ja, löschen')}
+$('#dlgF').addEventListener('submit',async e=>{e.preventDefault();if(!dlgSubmit)return;const b=e.submitter;if(b)b.disabled=true;
+  try{await dlgSubmit(new FormData(e.target),e.target);closeDlg()}catch(err){const n=$('#dlgErr');if(n){n.hidden=false;n.textContent=err?.message||'Speichern fehlgeschlagen.'}}finally{if(b)b.disabled=false}});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#rd').hidden)closeRd();else if(!$('#ov').hidden)closeDlg()}});
+
+function memberPick(sel=[]){
+  const ms=S.members.filter(m=>m.aktiv!==false||sel.includes(m.id)).sort(byName);
+  if(!ms.length)return '<p class="mute">Noch keine Mitglieder angelegt.</p>';
+  return `<div><div class="tools" style="margin-bottom:6px"><input type="search" data-pick="q" placeholder="Name filtern …" style="flex:1;width:auto"><button type="button" class="sm" data-act="pickAll">Alle</button><button type="button" class="sm" data-act="pickNone">Keine</button><span class="small mute" data-pick="n"></span></div>
+  <div class="pick">${ms.map(m=>`<label data-n="${esc(mName(m).toLowerCase())}"><input type="checkbox" name="tn" value="${esc(m.id)}"${sel.includes(m.id)?' checked':''}> <span>${esc(mName(m))} <span class="mute small">${esc(m.rang||'')}</span></span></label>`).join('')}</div></div>`;
+}
+function pickCount(){const n=$('#dlgF [data-pick=n]');if(n)n.textContent=$('#dlgF').querySelectorAll('input[name=tn]:checked').length+' ausgewählt'}
+$('#dlgF').addEventListener('input',e=>{if(e.target.dataset.pick==='q'){const q=e.target.value.toLowerCase();$('#dlgF').querySelectorAll('.pick label').forEach(l=>l.hidden=!l.dataset.n.includes(q))}pickCount()});
+
+/* ---------- Writes ---------- */
+const DATES=['datum','eintritt'];
+async function save(col,id,data){if(!sb)throw new Error('Keine Verbindung zur Datenbank.');
+  const row={...data,geaendert:new Date().toISOString()};for(const k of DATES)if(k in row&&!row[k])row[k]=null;
+  const q=id?sb.from(col).update(row).eq('id',id):sb.from(col).insert(row);
+  const {error}=await q;if(error)throw new Error('Speichern fehlgeschlagen: '+error.message);await reload(col);return id}
+async function del(col,id){const {error}=await sb.from(col).delete().eq('id',id);if(error)throw new Error('Löschen fehlgeschlagen: '+error.message);await reload(col)}
+/* ---------- Mitglieder ---------- */
+function memberForm(m={}){
+  const fn=m.funktionen||[];
+  openDlg(m.id?'Mitglied bearbeiten':'Neues Mitglied',`
+  <div class="grid"><label>Vorname<input name="vorname" required value="${esc(m.vorname)}"></label><label>Nachname<input name="nachname" required value="${esc(m.nachname)}"></label></div>
+  <div class="grid"><label>Dienstgrad<select name="rang">${opts(cfg('raenge'),m.rang,'– kein Dienstgrad –')}</select></label><label>Abteilung<select name="abteilung">${opts(cfg('abteilungen'),m.abteilung||cfg('abteilungen')[0])}</select></label></div>
+  <div><label style="margin-bottom:6px">Funktionen &amp; Qualifikationen</label><div class="fns">${cfg('funktionen').map(f=>`<label><input type="checkbox" name="fn" value="${esc(f)}"${fn.includes(f)?' checked':''}>${esc(f)}</label>`).join('')}</div></div>
+  <div class="grid"><label>Eintritt<input type="date" name="eintritt" value="${esc(m.eintritt)}"></label><label>Mitglieds-/Personalnummer<input name="nr" value="${esc(m.nr)}"></label></div>
+  <div class="grid"><label>Telefon<input type="tel" name="tel" value="${esc(m.tel)}"></label><label>E-Mail<input type="email" name="mail" value="${esc(m.mail)}"></label></div>
+  <label>Lehrgänge (z. B. Grundausbildung, TF, GF, AGT, Maschinist)<input name="lehrgaenge" value="${esc(m.lehrgaenge)}"></label>
+  <label>Notiz<textarea name="notiz" rows="2">${esc(m.notiz)}</textarea></label>
+  <div class="fns"><label><input type="checkbox" name="aktiv"${m.aktiv===false?'':' checked'}> Aktiv (erscheint in Anwesenheitslisten)</label></div>`,
+  async f=>{await save('members',m.id,{vorname:f.get('vorname').trim(),nachname:f.get('nachname').trim(),rang:f.get('rang'),abteilung:f.get('abteilung'),funktionen:f.getAll('fn'),eintritt:f.get('eintritt'),nr:f.get('nr'),tel:f.get('tel'),mail:f.get('mail'),lehrgaenge:f.get('lehrgaenge'),notiz:f.get('notiz'),aktiv:!!f.get('aktiv')});toast('Mitglied gespeichert')},
+  m.id&&(()=>confirmDlg(`${mName(m)} wird gelöscht. Bisherige Anwesenheiten bleiben in den Übungen gespeichert, erscheinen aber als „Unbekannt“. Tipp: Stattdessen „Aktiv“ abwählen.`,()=>del('members',m.id))));
+}
+function renderMembers(){
+  const q=$('#mSearch').value.toLowerCase(),abt=$('#mAbt').value,fn=$('#mFn').value;
+  const ranks=cfg('raenge');
+  const list=S.members.filter(m=>(!abt||m.abteilung===abt)&&(!fn||(m.funktionen||[]).includes(fn))&&(!q||JSON.stringify([m.vorname,m.nachname,m.rang,m.funktionen,m.lehrgaenge,m.nr]).toLowerCase().includes(q)))
+    .sort((a,b)=>(ranks.indexOf(b.rang)-ranks.indexOf(a.rang))||byName(a,b));
+  $('#mCount').textContent=`${list.length} von ${S.members.length} Mitgliedern · ${S.members.filter(m=>m.aktiv!==false).length} aktiv`;
+  $('#mList').innerHTML=list.length?`<table class="stack"><thead><tr><th>Name</th><th>Dienstgrad</th><th>Funktionen</th><th>Abteilung</th><th>Eintritt</th></tr></thead><tbody>${list.map(m=>`<tr class="click" data-edit="m:${esc(m.id)}" tabindex="0"><td><b>${esc(mName(m))}</b>${m.aktiv===false?' <span class="chip">inaktiv</span>':''}</td><td>${esc(m.rang||'–')}</td><td>${(m.funktionen||[]).map(f=>`<span class="chip">${esc(f)}</span>`).join('')}</td><td>${esc(m.abteilung||'')}</td><td class="n">${m.eintritt?fds(m.eintritt)+pd(m.eintritt).getFullYear():''}</td></tr>`).join('')}</tbody></table>`
+    :`<div class="empty">${S.members.length?'Keine Treffer.':'Noch keine Mitglieder. Lege mit „+ Mitglied“ das erste an.'}</div>`;
+}
+
+/* ---------- Übungen ---------- */
+function uebForm(u={}){
+  openDlg(u.id?'Übung bearbeiten':'Übung erfassen',`
+  <div class="grid"><label>Datum<input type="date" name="datum" required value="${esc(u.datum||today)}"></label><label>Uhrzeit<input type="time" name="zeit" value="${esc(u.zeit||'19:00')}"></label><label>Dauer (Std.)<input type="number" step="0.25" min="0" name="dauer" value="${esc(u.dauer??2)}"></label></div>
+  <div class="grid"><label>Thema<input name="titel" required value="${esc(u.titel)}" placeholder="z. B. Wasserförderung lange Wegstrecke"></label><label>Art<select name="art">${opts(cfg('arten'),u.art)}</select></label></div>
+  <div class="grid"><label>Leitung<input name="leitung" value="${esc(u.leitung)}"></label><label>Ort<input name="ort" value="${esc(u.ort)}"></label></div>
+  <div><label style="margin-bottom:6px">Anwesend</label>${memberPick(u.teilnehmer||[])}</div>
+  <label>Notiz<textarea name="notiz" rows="2">${esc(u.notiz)}</textarea></label>`,
+  async f=>{await save('uebungen',u.id,{datum:f.get('datum'),zeit:f.get('zeit'),dauer:Number(f.get('dauer')||0),titel:f.get('titel').trim(),art:f.get('art'),leitung:f.get('leitung'),ort:f.get('ort'),teilnehmer:f.getAll('tn'),notiz:f.get('notiz'),plan_id:u.plan_id||null});toast('Übung gespeichert')},
+  u.id&&(()=>confirmDlg(`Übung „${u.titel}“ vom ${fd(u.datum)} samt Anwesenheit löschen?`,()=>del('uebungen',u.id))));
+  pickCount();
+}
+function uebRows(list){return list.map(u=>`<tr class="click" data-edit="u:${esc(u.id)}" tabindex="0"><td class="n">${fd(u.datum)}</td><td><b>${esc(u.titel)}</b><br><span class="chip">${esc(u.art)}</span>${u.leitung?` <span class="small mute">Leitung: ${esc(u.leitung)}</span>`:''}</td><td class="n">${(u.teilnehmer||[]).length}</td><td class="n">${num(u.dauer,1)} h</td></tr>`).join('')}
+function renderDienste(){
+  const y=$('#dYear').value,a=$('#dArt').value;
+  const list=S.uebungen.filter(u=>String(u.datum).startsWith(y)&&(!a||u.art===a)).sort((x,z)=>z.datum.localeCompare(x.datum));
+  $('#dList').innerHTML=list.length?`<table class="stack"><thead><tr><th class="n">Datum</th><th>Thema</th><th class="n">Anwesend</th><th class="n">Dauer</th></tr></thead><tbody>${uebRows(list)}</tbody></table>`:'<div class="empty">Keine Übungen in diesem Zeitraum. Mit „+ Übung erfassen“ trägst du Thema und Anwesenheit ein.</div>';
+}
+
+/* ---------- Statistik ---------- */
+function computeStats(y,art,abt){
+  const ue=S.uebungen.filter(u=>String(u.datum).startsWith(y)&&(!art||u.art===art));
+  const eins=S.einsaetze.filter(e=>String(e.datum).startsWith(y));
+  const ms=S.members.filter(m=>(!abt||m.abteilung===abt)&&(m.aktiv!==false||ue.some(u=>(u.teilnehmer||[]).includes(m.id))));
+  const rows=ms.map(m=>{const el=ue.filter(u=>!m.eintritt||u.datum>=m.eintritt);const at=el.filter(u=>(u.teilnehmer||[]).includes(m.id));
+    return {m,el:el.length,at:at.length,q:el.length?at.length/el.length:0,h:at.reduce((s,u)=>s+(+u.dauer||0),0),last:at.map(u=>u.datum).sort().pop()||'',ein:eins.filter(e=>(e.kraefte||[]).includes(m.id)).length}}).sort((a,b)=>b.q-a.q||b.at-a.at||byName(a.m,b.m));
+  return {ue,rows};
+}
+function renderStats(){
+  const y=$('#sYear').value,art=$('#sArt').value,abt=$('#sAbt').value;const {ue,rows}=computeStats(y,art,abt);
+  const tn=ue.reduce((s,u)=>s+(u.teilnehmer||[]).length,0);const avgQ=rows.length?rows.reduce((s,r)=>s+r.q,0)/rows.length:0;
+  $('#sKpis').innerHTML=`<div class="kpi"><b>${ue.length}</b><span>Dienste ${esc(y)}</span></div><div class="kpi"><b>${num(ue.length?tn/ue.length:0,1)}</b><span>Ø Teilnehmende je Dienst</span></div><div class="kpi"><b>${num(avgQ*100)} %</b><span>Ø Beteiligungsquote</span></div><div class="kpi"><b>${num(ue.reduce((s,u)=>s+(+u.dauer||0)*(u.teilnehmer||[]).length,0))}</b><span>Ausbildungsstunden gesamt</span></div>`;
+  $('#sTable').innerHTML=rows.length&&ue.length?`<table class="stack"><thead><tr><th>Name</th><th class="n">Besucht</th><th>Quote</th><th class="n">Stunden</th><th class="n">Einsätze</th><th class="n">Zuletzt</th></tr></thead><tbody>${rows.map(r=>`<tr class="click" data-stat="${esc(r.m.id)}" tabindex="0"${selMember===r.m.id?' style="background:var(--card)"':''}><td><b>${esc(mName(r.m))}</b><br><span class="small mute">${esc(r.m.rang||'')}</span></td><td class="n">${r.at} / ${r.el}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="meter"><i style="width:${(r.q*100).toFixed(1)}%"></i></div><span class="n" style="width:3.8em;flex:none">${num(r.q*100)} %</span></div></td><td class="n">${num(r.h,1)}</td><td class="n">${r.ein}</td><td class="n">${r.last?fds(r.last):'–'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Für die Statistik braucht es Mitglieder und erfasste Übungen im gewählten Jahr.</div>';
+  const mc=Array.from({length:12},(_,i)=>{const l=ue.filter(u=>+u.datum.slice(5,7)===i+1);return {n:l.length,avg:l.length?l.reduce((s,u)=>s+(u.teilnehmer||[]).length,0)/l.length:0}});const mx=Math.max(1,...mc.map(c=>c.n));
+  $('#sMonths').innerHTML=`<div class="cols">${mc.map((c,i)=>`<div style="height:${c.n/mx*100}%" title="${MONL[i]}: ${c.n} Dienste, Ø ${num(c.avg,1)}"><span>${c.n||''}</span></div>`).join('')}</div><div class="mlab">${MON.map(m=>`<span>${m}</span>`).join('')}</div><div class="mlab">${mc.map(c=>`<span>${c.n?num(c.avg,1):''}</span>`).join('')}</div>`;
+  const arts=[...new Set(ue.map(u=>u.art))];const mxA=Math.max(1,...arts.map(a=>ue.filter(u=>u.art===a).length));
+  $('#sArts').innerHTML=arts.length?arts.map(a=>{const l=ue.filter(u=>u.art===a);return `<div class="hb"><span>${esc(a)}</span><div class="meter"><i style="width:${l.length/mxA*100}%"></i></div><span class="n">${l.length}</span></div>`}).join(''):'<p class="mute">Keine Daten.</p>';
+  const r=rows.find(r=>r.m.id===selMember);
+  if(r){const el=ue.filter(u=>!r.m.eintritt||u.datum>=r.m.eintritt).sort((a,b)=>a.datum.localeCompare(b.datum));
+    const per=[...new Set(el.map(u=>u.art))].map(a=>{const l=el.filter(u=>u.art===a);return `${esc(a)}: ${l.filter(u=>(u.teilnehmer||[]).includes(r.m.id)).length}/${l.length}`}).join(' · ');
+    $('#sDetail').innerHTML=`<div class="card"><div class="bar" style="margin-bottom:8px"><h3>${esc(mName(r.m))}</h3><button class="sm" data-act="closeDetail">Schließen</button></div><p class="small mute">${esc(r.m.rang||'')} · ${num(r.q*100)} % · ${r.at} von ${r.el} Diensten · ${num(r.h,1)} h</p><p class="small">${per}</p><div style="max-height:320px;overflow:auto"><table><tbody>${el.map(u=>{const ok=(u.teilnehmer||[]).includes(r.m.id);return `<tr><td class="n">${fds(u.datum)}</td><td>${esc(u.titel)}</td><td class="n">${ok?'<span class="chip g">dabei</span>':'<span class="chip">gefehlt</span>'}</td></tr>`}).join('')}</tbody></table></div></div>`}
+  else $('#sDetail').innerHTML='';
+  renderStats.csv=['Name;Dienstgrad;Besucht;Möglich;Quote %;Stunden;Einsätze;Zuletzt',...rows.map(r=>[mName(r.m),r.m.rang||'',r.at,r.el,num(r.q*100),num(r.h,1),r.ein,r.last].map(v=>String(v).replace(/;/g,',')).join(';'))].join('\n');
+}
+
+/* ---------- Jahresplan ---------- */
+function terminForm(t={}){
+  openDlg(t.id?'Termin bearbeiten':'Neuer Termin',`
+  <div class="grid"><label>Datum<input type="date" name="datum" required value="${esc(t.datum||today)}"></label><label>Uhrzeit<input type="time" name="zeit" value="${esc(t.zeit||'19:00')}"></label></div>
+  <div class="grid"><label>Titel<input name="titel" required value="${esc(t.titel)}"></label><label>Art<select name="art">${opts([...cfg('arten'),'Veranstaltung','Versammlung','Sonstiges'],t.art)}</select></label></div>
+  <div class="grid"><label>Verantwortlich<input name="verantw" value="${esc(t.verantw)}"></label><label>Ort<input name="ort" value="${esc(t.ort)}"></label></div>
+  <label>Notiz<textarea name="notiz" rows="2">${esc(t.notiz)}</textarea></label>`,
+  async f=>{await save('termine',t.id,{datum:f.get('datum'),zeit:f.get('zeit'),titel:f.get('titel').trim(),art:f.get('art'),verantw:f.get('verantw'),ort:f.get('ort'),notiz:f.get('notiz')});toast('Termin gespeichert')},
+  t.id&&(()=>confirmDlg(`Termin „${t.titel}“ löschen?`,()=>del('termine',t.id))));
+}
+function parseDate(s){let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return [m[0],s.slice(m[0].length)];
+  m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})?/);if(m){let y=m[3]?(m[3].length===2?'20'+m[3]:m[3]):$('#pYear').value;return [`${y}-${pad(m[2])}-${pad(m[1])}`,s.slice(m[0].length)]}return null}
+function bulkPlan(){
+  openDlg('Termine einfügen',`<p class="small mute">Eine Zeile pro Termin, z. B. aus dem Jahresplan kopiert. Format: <b>Datum; Titel; Art; Uhrzeit</b> (Art und Uhrzeit optional). Datum als 14.03.${esc($('#pYear').value)} oder 14.03. für das gewählte Jahr.</p>
+  <label>Termine<textarea name="t" rows="10" placeholder="14.01.; Unterricht FwDV 3; Unterricht / Theorie; 19:30&#10;28.01.; Wasserförderung; Übungsdienst"></textarea></label>`,
+  async f=>{const rows=lines(f.get('t')).map(l=>{const p=parseDate(l);if(!p)return null;const parts=p[1].replace(/^[\s;,\t–-]+/,'').split(/\s*[;\t]\s*/);return {datum:p[0],titel:parts[0]||'Dienst',art:parts[1]||cfg('arten')[0],zeit:/^\d{1,2}:\d{2}$/.test(parts[2]||'')?parts[2].padStart(5,'0'):'19:00',verantw:'',ort:'',notiz:''}});
+    const bad=rows.filter(r=>!r).length;const ok=rows.filter(Boolean);if(!ok.length)throw new Error('Keine Zeile mit gültigem Datum gefunden.');
+    for(const r of ok)await save('termine',null,r);toast(`${ok.length} Termine übernommen${bad?`, ${bad} Zeilen ohne Datum übersprungen`:''}`)},null,'Übernehmen');
+}
+function renderPlan(){
+  const y=$('#pYear').value;const list=S.termine.filter(t=>String(t.datum).startsWith(y)).sort((a,b)=>(a.datum+a.zeit).localeCompare(b.datum+b.zeit));
+  let html='',cur=-1;
+  for(const t of list){const m=+t.datum.slice(5,7)-1;if(m!==cur){if(cur>=0)html+='</ul>';html+=`<div class="month">${MONL[m]}</div><ul class="sched">`;cur=m}
+    const u=S.uebungen.find(u=>u.plan_id===t.id);
+    html+=`<li class="${t.datum<today?'past':''}"><div class="d">${fds(t.datum)}<small>${WD[pd(t.datum).getDay()]} ${esc(t.zeit||'')}</small></div><div><b>${esc(t.titel)}</b><br><span class="chip">${esc(t.art)}</span>${t.verantw?`<span class="small mute"> ${esc(t.verantw)}</span>`:''}${t.ort?`<span class="small mute"> · ${esc(t.ort)}</span>`:''}</div><div class="tools">${u?`<button class="sm" data-edit="u:${esc(u.id)}">✓ ${(u.teilnehmer||[]).length} anwesend</button>`:`<button class="sm w" data-plan="${esc(t.id)}">Anwesenheit</button>`}<button class="sm w" data-edit="t:${esc(t.id)}">Bearbeiten</button></div></li>`}
+  if(cur>=0)html+='</ul>';
+  $('#pList').innerHTML=html||`<div class="empty">Noch keine Termine für ${esc(y)}. Lege sie einzeln an oder füge sie mit „Termine einfügen“ als Liste ein.</div>`;
+  const files=S.plan_dateien.filter(f=>String(f.jahr)===y);
+  $('#pFiles').innerHTML=files.length?files.map(f=>fileRow(f,'plan_dateien')).join(''):`<p class="mute small">Noch keine Datei für ${esc(y)}.</p>`;
+}
+function fileRow(f,col){const ext=(String(f.name||'').split('.').pop()||'').slice(0,4).toUpperCase();
+  return `<div class="doc"><div class="ic">${esc(ext||'DOC')}</div><div><a href="#" data-open="${col}:${esc(f.id)}"><b>${esc(f.titel||f.name)}</b></a><br><span class="small mute">${f.nummer?esc(f.nummer)+' · ':''}${esc(f.kategorie||'')}${f.kategorie?' · ':''}${num((f.size||0)/1048576,1)} MB${f.stand?' · Stand '+esc(f.stand):''}</span>${f.beschreibung?`<br><span class="small">${esc(f.beschreibung)}</span>`:''}</div><div class="tools"><button class="sm" data-open="${col}:${esc(f.id)}">Lesen</button>${col==='dokumente'?`<button class="sm w" data-edit="o:${esc(f.id)}">Bearbeiten</button>`:''}<button class="sm danger w" data-delfile="${col}:${esc(f.id)}">Löschen</button></div></div>`}
+async function upload(file,folder){if(!canWrite)throw new Error('Keine Berechtigung zum Hochladen.');if(file.size>20*1048576)throw new Error('Die Datei ist größer als 20 MB.');
+  toast('Lade „'+file.name+'“ hoch …');const safe=file.name.normalize('NFKD').replace(/[^\w.-]+/g,'_').slice(-80);const pfad=`${folder}/${crypto.randomUUID()}-${safe}`;
+  const {error}=await sb.storage.from(BUCKET).upload(pfad,file,{contentType:file.type||undefined});if(error)throw new Error('Hochladen fehlgeschlagen: '+error.message);return pfad}
+$('#pUpload').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const pfad=await upload(f,'jahresplan');await save('plan_dateien',null,{jahr:$('#pYear').value,name:f.name,titel:f.name,pfad,size:f.size,type:f.type});toast('Jahresplan gespeichert')}catch(err){toast(err.message)}e.target.value=''});
+
+/* ---------- Einsätze ---------- */
+function dur(e){if(!e.alarm||!e.ende)return 0;const [a,b]=[e.alarm,e.ende].map(t=>{const [h,m]=t.split(':').map(Number);return h*60+m});let d=b-a;if(d<0)d+=1440;return d/60}
+function einsatzForm(e={}){
+  const y=String(e.datum||today).slice(0,4);const nextNr=e.nr||`${y}-${pad(S.einsaetze.filter(x=>String(x.datum).startsWith(y)).length+1).padStart(3,'0')}`;
+  openDlg(e.id?'Einsatz bearbeiten':'Neuer Einsatz',`
+  <div class="grid"><label>Einsatznummer<input name="nr" value="${esc(nextNr)}"></label><label>Datum<input type="date" name="datum" required value="${esc(e.datum||today)}"></label><label>Alarm<input type="time" name="alarm" value="${esc(e.alarm)}"></label><label>Einsatzende<input type="time" name="ende" value="${esc(e.ende)}"></label></div>
+  <div class="grid"><label>Stichwort<input name="stichwort" list="stich" required value="${esc(e.stichwort)}"></label><label>Kategorie<select name="kat">${opts(cfg('ekat'),e.kat)}</select></label></div>
+  <datalist id="stich">${STICH.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+  <label>Einsatzort<input name="ort" value="${esc(e.ort)}"></label>
+  <div class="grid"><label>Fahrzeuge<input name="fahrzeuge" value="${esc(e.fahrzeuge)}" placeholder="z. B. HLF 20, MTF"></label><label>Einsatzleitung<input name="leitung" value="${esc(e.leitung)}"></label></div>
+  <div><label style="margin-bottom:6px">Eingesetzte Kräfte</label>${memberPick(e.kraefte||[])}</div>
+  <label>Lage &amp; Maßnahmen<textarea name="bericht" rows="4">${esc(e.bericht)}</textarea></label>`,
+  async f=>{await save('einsaetze',e.id,{nr:f.get('nr'),datum:f.get('datum'),alarm:f.get('alarm'),ende:f.get('ende'),stichwort:f.get('stichwort').trim(),kat:f.get('kat'),ort:f.get('ort'),fahrzeuge:f.get('fahrzeuge'),leitung:f.get('leitung'),kraefte:f.getAll('tn'),bericht:f.get('bericht')});toast('Einsatz gespeichert')},
+  e.id&&(()=>confirmDlg(`Einsatz ${e.nr||''} „${e.stichwort}“ löschen?`,()=>del('einsaetze',e.id))));
+  pickCount();
+}
+function renderEinsaetze(){
+  const y=$('#eYear').value,k=$('#eKat').value,q=$('#eSearch').value.toLowerCase();
+  const yl=S.einsaetze.filter(e=>String(e.datum).startsWith(y));
+  const list=yl.filter(e=>(!k||e.kat===k)&&(!q||JSON.stringify([e.nr,e.stichwort,e.ort,e.bericht,e.fahrzeuge]).toLowerCase().includes(q))).sort((a,b)=>(b.datum+b.alarm).localeCompare(a.datum+a.alarm));
+  const h=yl.reduce((s,e)=>s+dur(e),0),pers=yl.reduce((s,e)=>s+dur(e)*(e.kraefte||[]).length,0);
+  $('#eKpis').innerHTML=`<div class="kpi"><b>${yl.length}</b><span>Einsätze ${esc(y)}</span></div><div class="kpi"><b>${num(h,1)}</b><span>Einsatzstunden</span></div><div class="kpi"><b>${num(pers)}</b><span>Personalstunden</span></div><div class="kpi"><b>${num(yl.length?yl.reduce((s,e)=>s+(e.kraefte||[]).length,0)/yl.length:0,1)}</b><span>Ø Kräfte je Einsatz</span></div>`;
+  $('#eList').innerHTML=list.length?`<table class="stack"><thead><tr><th>Nr.</th><th>Datum</th><th>Einsatz</th><th class="n">Kräfte</th></tr></thead><tbody>${list.map(e=>`<tr class="click" data-edit="e:${esc(e.id)}" tabindex="0"><td class="n">${esc(e.nr)}</td><td class="n">${fds(e.datum)} ${esc(e.alarm||'')}</td><td><span class="chip r">${esc(e.stichwort)}</span> <b>${esc(e.ort||'')}</b><br><span class="small mute">${esc(e.kat)}${e.fahrzeuge?' · '+esc(e.fahrzeuge):''}${dur(e)?' · '+num(dur(e),1)+' h':''}</span></td><td class="n">${(e.kraefte||[]).length}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Keine Einsätze in diesem Zeitraum.</div>';
+  const kats=cfg('ekat').map(c=>[c,yl.filter(e=>e.kat===c).length]).filter(x=>x[1]);const mx=Math.max(1,...kats.map(x=>x[1]));
+  $('#eKats').innerHTML=kats.length?kats.map(([c,n])=>`<div class="hb"><span>${esc(c)}</span><div class="meter"><i style="width:${n/mx*100}%"></i></div><span class="n">${n}</span></div>`).join(''):'<p class="mute">Keine Daten.</p>';
+  const top=S.members.map(m=>[m,yl.filter(e=>(e.kraefte||[]).includes(m.id)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,8);const mt=Math.max(1,...top.map(x=>x[1]));
+  $('#eTop').innerHTML=top.length?top.map(([m,n])=>`<div class="hb"><span>${esc(mName(m))}</span><div class="meter"><i style="width:${n/mt*100}%"></i></div><span class="n">${n}</span></div>`).join(''):'<p class="mute">Keine Daten.</p>';
+}
+
+/* ---------- Dokumente ---------- */
+function docForm(d={}){
+  openDlg(d.id?'Dokument bearbeiten':'Dokument hochladen',`
+  ${d.id?'':'<label>Datei (PDF, max. 20 MB)<input type="file" name="file" required accept="application/pdf,image/*,.txt,.md,.csv"></label>'}
+  <div class="grid"><label>Titel<input name="titel" value="${esc(d.titel)}" placeholder="z. B. Einheiten im Lösch- und Hilfeleistungseinsatz"></label><label>Nummer / Kürzel<input name="nummer" value="${esc(d.nummer)}" placeholder="z. B. FwDV 3"></label></div>
+  <div class="grid"><label>Kategorie<select name="kategorie">${opts(cfg('okat'),d.kategorie)}</select></label><label>Stand / Ausgabe<input name="stand" value="${esc(d.stand)}" placeholder="z. B. 02/2008"></label></div>
+  <label>Beschreibung<textarea name="beschreibung" rows="2">${esc(d.beschreibung)}</textarea></label>`,
+  async f=>{let base=d;if(!d.id){const file=f.get('file');if(!file||!file.size)throw new Error('Bitte eine Datei wählen.');const pfad=await upload(file,'dokumente');base={name:file.name,pfad,size:file.size,type:file.type}}
+    await save('dokumente',d.id,{name:base.name,pfad:base.pfad,size:base.size,type:base.type,titel:f.get('titel').trim()||base.name,nummer:f.get('nummer').trim(),kategorie:f.get('kategorie'),stand:f.get('stand'),beschreibung:f.get('beschreibung')});toast('Dokument gespeichert')},null,d.id?'Speichern':'Hochladen');
+}
+function renderDocs(){
+  const q=$('#oSearch').value.toLowerCase(),k=$('#oKat').value;
+  const list=S.dokumente.filter(d=>(!k||d.kategorie===k)&&(!q||JSON.stringify([d.titel,d.nummer,d.beschreibung,d.name]).toLowerCase().includes(q)));
+  const cats=[...new Set([...cfg('okat'),...list.map(d=>d.kategorie)])].filter(c=>list.some(d=>d.kategorie===c));
+  $('#oList').innerHTML=list.length?cats.map(c=>`<div class="month">${esc(c)}</div>${list.filter(d=>d.kategorie===c).sort((a,b)=>(a.nummer||a.titel).localeCompare(b.nummer||b.titel,'de',{numeric:true})).map(d=>fileRow(d,'dokumente')).join('')}`).join('')
+    :`<div class="empty">${S.dokumente.length?'Keine Treffer.':'Noch keine Dokumente. Lade z. B. die FwDV 3, FwDV 7 oder FwDV 100 als PDF hoch.'}</div>`;
+}
+async function openFile(col,id){const f=S[col].find(x=>x.id===id);if(!f||!f.pfad)return;
+  const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(f.pfad,3600);if(error||!data?.signedUrl)return toast('Datei konnte nicht geöffnet werden.');
+  $('#rdT').textContent=(f.nummer?f.nummer+' · ':'')+(f.titel||f.name);$('#rdA').href=data.signedUrl;$('#rdF').src=data.signedUrl;$('#rd').hidden=false}
+function closeRd(){$('#rd').hidden=true;$('#rdF').removeAttribute('src')}
+
+/* ---------- Übersicht ---------- */
+function renderStart(){
+  const yl=S.uebungen.filter(u=>String(u.datum).startsWith(thisYear));const ey=S.einsaetze.filter(e=>String(e.datum).startsWith(thisYear));
+  const act=S.members.filter(m=>m.aktiv!==false);const {rows}=computeStats(thisYear,'','');const q=rows.length?rows.reduce((s,r)=>s+r.q,0)/rows.length:0;
+  $('#startKpis').innerHTML=`<div class="kpi"><b>${act.length}</b><span>aktive Mitglieder</span></div><div class="kpi"><b>${yl.length}</b><span>Übungen ${thisYear}</span></div><div class="kpi"><b>${num(q*100)} %</b><span>Ø Beteiligung ${thisYear}</span></div><div class="kpi"><b>${ey.length}</b><span>Einsätze ${thisYear}</span></div>`;
+  const nx=S.termine.filter(t=>t.datum>=today).sort((a,b)=>(a.datum+a.zeit).localeCompare(b.datum+b.zeit)).slice(0,6);
+  $('#startNext').innerHTML=nx.length?nx.map(t=>`<li><div class="d">${fds(t.datum)}<small>${WD[pd(t.datum).getDay()]} ${esc(t.zeit||'')}</small></div><div><b>${esc(t.titel)}</b><br><span class="chip">${esc(t.art)}</span>${t.verantw?`<span class="small mute"> ${esc(t.verantw)}</span>`:''}</div></li>`).join(''):'<li class="empty" style="display:block">Keine anstehenden Termine. Trage den Jahresplan ein.</li>';
+  const le=[...S.einsaetze].sort((a,b)=>(b.datum+b.alarm).localeCompare(a.datum+a.alarm)).slice(0,4);
+  $('#startEins').innerHTML=le.length?`<table><tbody>${le.map(e=>`<tr class="click" data-edit="e:${esc(e.id)}"><td class="n">${fds(e.datum)}</td><td><span class="chip r">${esc(e.stichwort)}</span> ${esc(e.ort||'')}</td><td class="n">${(e.kraefte||[]).length} FA</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Noch keine Einsätze erfasst.</p>';
+  const lu=[...S.uebungen].sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,4);
+  $('#startUeb').innerHTML=lu.length?`<table><tbody>${lu.map(u=>`<tr class="click" data-edit="u:${esc(u.id)}"><td class="n">${fds(u.datum)}</td><td>${esc(u.titel)}</td><td class="n">${(u.teilnehmer||[]).length} anw.</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Noch keine Übungen erfasst.</p>';
+}
+
+/* ---------- Filter & Einstellungen ---------- */
+function fillSel(id,arr,all){const e=$(id),v=e.value;e.innerHTML=opts(arr,'',all);if(v&&[...e.options].some(o=>o.value===v))e.value=v}
+function fillYear(id,arr,f){const e=$(id),v=e.value||thisYear;e.innerHTML=opts(years(arr,f),'');e.value=[...e.options].some(o=>o.value===v)?v:thisYear}
+function renderFilters(){
+  fillSel('#mAbt',cfg('abteilungen'),'Alle Abteilungen');fillSel('#mFn',cfg('funktionen'),'Alle Funktionen');
+  fillYear('#dYear',S.uebungen,'datum');fillSel('#dArt',cfg('arten'),'Alle Arten');
+  fillYear('#sYear',S.uebungen,'datum');fillSel('#sArt',cfg('arten'),'Alle Übungsarten');
+  {const e=$('#sAbt'),had=e.options.length;fillSel('#sAbt',cfg('abteilungen'),'Alle Abteilungen');if(!had)e.value=cfg('abteilungen')[0]}
+  fillYear('#pYear',[...S.termine,...S.plan_dateien.map(f=>({datum:f.jahr}))],'datum');
+  fillYear('#eYear',S.einsaetze,'datum');fillSel('#eKat',cfg('ekat'),'Alle Kategorien');fillSel('#oKat',cfg('okat'),'Alle Kategorien');
+  $('#lbName').textContent=S.set.name||DEF.name;$('#lbSub').textContent=S.set.sub||DEF.sub;
+}
+function fillSettings(){const f=$('#setForm');if(f.contains(document.activeElement))return;f.name.value=S.set.name||'';f.sub.value=S.set.sub||'';for(const k of ['raenge','funktionen','abteilungen','arten','ekat','okat'])f[k].value=cfg(k).join('\n')}
+$('#setForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const d={name:f.name.value.trim(),sub:f.sub.value.trim()};for(const k of ['raenge','funktionen','abteilungen','arten','ekat','okat'])d[k]=lines(f[k].value);
+  const {error}=await sb.from('settings').upsert({id:1,data:d});if(error)toast('Speichern fehlgeschlagen: '+error.message);else{S.set={...DEF,...d};renderAll();toast('Einstellungen gespeichert')}});
+
+function renderAll(){renderFilters();renderStart();renderMembers();renderDienste();renderStats();renderPlan();renderEinsaetze();renderDocs();fillSettings();applyRO()}
+function applyRO(){document.querySelectorAll('.w').forEach(e=>e.hidden=!canWrite);document.querySelectorAll('.up').forEach(e=>e.hidden=!canWrite);$('#roNote').hidden=canWrite||!me;document.querySelectorAll('.adm').forEach(e=>e.hidden=rolle!=='admin');renderUsers()}
+
+/* ---------- Events ---------- */
+['#mSearch','#mAbt','#mFn'].forEach(s=>$(s).addEventListener('input',renderMembers));
+['#dYear','#dArt'].forEach(s=>$(s).addEventListener('input',renderDienste));
+['#sYear','#sArt','#sAbt'].forEach(s=>$(s).addEventListener('input',renderStats));
+$('#pYear').addEventListener('input',renderPlan);
+['#eYear','#eKat','#eSearch'].forEach(s=>$(s).addEventListener('input',renderEinsaetze));
+['#oSearch','#oKat'].forEach(s=>$(s).addEventListener('input',renderDocs));
+$('#sCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(renderStats.csv||'');toast('Tabelle kopiert, z. B. in Excel einfügen')}catch{toast('Kopieren nicht möglich')}});
+function onAct(e){
+  const t=e.target.closest('[data-act],[data-edit],[data-plan],[data-open],[data-delfile],[data-stat]');if(!t)return;
+  if(t.dataset.open){e.preventDefault();const [c,id]=t.dataset.open.split(':');return openFile(c,id)}
+  if(t.dataset.stat){selMember=selMember===t.dataset.stat?null:t.dataset.stat;renderStats();if(selMember)$('#sDetail').scrollIntoView({behavior:'smooth',block:'nearest'});return}
+  if(t.dataset.edit){const [k,id]=t.dataset.edit.split(':');if(!canWrite)return toast('Nur Ansicht: Bearbeiten nicht möglich.');
+    const map={m:['members',memberForm],u:['uebungen',uebForm],t:['termine',terminForm],e:['einsaetze',einsatzForm],o:['dokumente',docForm]}[k];const x=S[map[0]].find(x=>x.id===id);if(x)map[1](x);return}
+  if(t.dataset.plan){const p=S.termine.find(x=>x.id===t.dataset.plan);if(p)uebForm({datum:p.datum,zeit:p.zeit,titel:p.titel,art:cfg('arten').includes(p.art)?p.art:cfg('arten')[0],leitung:p.verantw,ort:p.ort,plan_id:p.id,dauer:2});return}
+  if(t.dataset.delfile){const [c,id]=t.dataset.delfile.split(':');const f=S[c].find(x=>x.id===id);if(f)confirmDlg(`„${f.titel||f.name}“ endgültig löschen?`,async()=>{if(f.pfad){await sb.storage.from(BUCKET).remove([f.pfad])}await del(c,id);toast('Gelöscht')});return}
+  ({newMember:()=>memberForm(),newUeb:()=>uebForm(),newTermin:()=>terminForm(),bulkPlan,newEinsatz:()=>einsatzForm(),newDoc:()=>docForm(),
+    closeDlg,closeRd,closeDetail:()=>{selMember=null;renderStats()},dlgDel:()=>dlgDelete&&dlgDelete(),
+    pickAll:()=>{$('#dlgF').querySelectorAll('.pick label:not([hidden]) input').forEach(i=>i.checked=true);pickCount()},pickNone:()=>{$('#dlgF').querySelectorAll('.pick input').forEach(i=>i.checked=false);pickCount()}}[t.dataset.act]||(()=>{}))();
+}
+document.addEventListener('click',onAct);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr.click'))onAct(e)});
+
+/* ---------- Routing ---------- */
+const VIEWS=['start','mitglieder','dienste','statistik','jahresplan','einsaetze','dokumente','einstellungen'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'start';VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
+  document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));$('#nav a[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+addEventListener('hashchange',route);route();
+
+/* ---------- Benutzerverwaltung ---------- */
+let USERS=[];
+const ROLLEN={admin:'Admin (alles, inkl. Benutzer)',schreiben:'Schreiben',lesen:'Nur lesen',wartend:'Wartet auf Freigabe'};
+async function loadUsers(){if(rolle!=='admin')return;const {data}=await sb.from('app_users').select('*').order('created_at');USERS=data||[];renderUsers()}
+function renderUsers(){const el=$('#uList');if(!el||rolle!=='admin')return;
+  el.innerHTML=USERS.length?`<table class="stack"><thead><tr><th>E-Mail</th><th>Rolle</th><th>Seit</th><th></th></tr></thead><tbody>${USERS.map(u=>`<tr><td>${esc(u.email)}${u.user_id===me?.id?' <span class="chip">du</span>':''}</td><td><select data-rolle="${esc(u.user_id)}" aria-label="Rolle"${u.user_id===me?.id?' disabled':''}>${Object.entries(ROLLEN).map(([k,v])=>`<option value="${k}"${u.rolle===k?' selected':''}>${esc(v)}</option>`).join('')}</select></td><td class="n">${esc(String(u.created_at||'').slice(0,10))}</td><td>${u.user_id===me?.id?'':`<button class="sm danger" data-deluser="${esc(u.user_id)}">Entfernen</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Keine Benutzer.</p>'}
+document.addEventListener('change',async e=>{const id=e.target.dataset?.rolle;if(!id)return;const {error}=await sb.from('app_users').update({rolle:e.target.value}).eq('user_id',id);toast(error?'Fehler: '+error.message:'Rolle geändert');loadUsers()});
+document.addEventListener('click',e=>{const id=e.target.dataset?.deluser;if(!id)return;const u=USERS.find(x=>x.user_id===id);
+  confirmDlg(`Zugang für ${u?.email||'diesen Benutzer'} entfernen? Das Konto kann sich danach nicht mehr anmelden, bis es neu freigegeben wird.`,async()=>{const {error}=await sb.from('app_users').update({rolle:'wartend'}).eq('user_id',id);if(error)throw new Error(error.message);loadUsers()})});
+
+/* ---------- Daten ---------- */
+const TABLES=['members','uebungen','termine','plan_dateien','einsaetze','dokumente'];
+const ORDER={members:'nachname',uebungen:'datum',termine:'datum',plan_dateien:'jahr',einsaetze:'datum',dokumente:'titel'};
+let rt=0;const schedule=()=>{cancelAnimationFrame(rt);rt=requestAnimationFrame(renderAll)};
+async function reload(t){if(t==='settings'){const {data}=await sb.from('settings').select('data').eq('id',1).maybeSingle();S.set={...DEF,...(data?.data||{})};schedule();return}
+  if(!TABLES.includes(t))return;const {data,error}=await sb.from(t).select('*').order(ORDER[t]).limit(5000);if(error)throw error;
+  S[t]=(data||[]).map(x=>{const o={...x};for(const k in o)if(o[k]===null)o[k]=undefined;return o});schedule()}
+let channel=null;
+async function startApp(){
+  $('#loadNote').hidden=false;$('#loadNote').textContent='Daten werden geladen …';
+  const {data:u}=await sb.from('app_users').select('rolle').eq('user_id',me.id).maybeSingle();rolle=u?.rolle||'wartend';
+  $('#who').textContent=me.email+' · '+(ROLLEN[rolle]||rolle);
+  if(rolle==='wartend'){$('#loadNote').textContent='Dein Konto ist angelegt, wartet aber noch auf Freigabe durch einen Admin des Löschbezirks.';canWrite=false;applyRO();return}
+  canWrite=rolle==='admin'||rolle==='schreiben';
+  try{await Promise.all([...TABLES,'settings'].map(reload));$('#loadNote').hidden=true}catch(e){$('#loadNote').textContent='Fehler beim Laden: '+(e?.message||e)}
+  if(!channel)channel=sb.channel('fw').on('postgres_changes',{event:'*',schema:'public'},p=>{reload(p.table).catch(()=>{})}).subscribe();
+  loadUsers();applyRO();
+}
+function showAuth(show){$('#auth').hidden=!show;$('#app').hidden=show;$('#whoBox').hidden=show}
+$('#authF').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,mode=e.submitter?.value||'login',msg=$('#authMsg');msg.hidden=false;msg.textContent='Bitte warten …';
+  const email=f.email.value.trim(),password=f.pw.value;
+  if(mode==='reset'){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});msg.textContent=error?error.message:'Falls das Konto existiert, kommt gleich eine E-Mail zum Zurücksetzen.';return}
+  if(mode==='signup'){const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});
+    msg.textContent=error?error.message:(data.session?'Konto angelegt.':'Konto angelegt. Bitte bestätige den Link in der E-Mail und melde dich dann an.');return}
+  const {error}=await sb.auth.signInWithPassword({email,password});msg.textContent=error?'Anmeldung fehlgeschlagen: '+error.message:''});
+$('#logout').addEventListener('click',()=>sb.auth.signOut());
+$('#pwNew').addEventListener('click',()=>openDlg('Neues Passwort setzen','<label>Neues Passwort (mind. 8 Zeichen)<input type="password" name="pw" minlength="8" required autocomplete="new-password"></label>',async f=>{const {error}=await sb.auth.updateUser({password:f.get('pw')});if(error)throw new Error(error.message);toast('Passwort geändert')}));
+(async()=>{
+  const C=window.FW_CONFIG||{};
+  if(!C.url||!C.anonKey||!window.supabase){showAuth(true);$('#authF').hidden=true;$('#authMsg').hidden=false;$('#authMsg').textContent='Supabase ist noch nicht verbunden: bitte URL und anon-Key in config.js eintragen.';return}
+  sb=window.supabase.createClient(C.url,C.anonKey);
+  let started;
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==='PASSWORD_RECOVERY')setTimeout(()=>$('#pwNew').click(),300);
+    const uid=session?.user?.id||null;if(uid===started)return;started=uid;
+    if(session){me=session.user;showAuth(false);setTimeout(startApp,0)}
+    else{me=null;rolle='';canWrite=false;for(const t of TABLES)S[t]=[];showAuth(true);$('#authMsg').hidden=true}
+  });
+})();
+}
+
+</script>
+</body>
+</html>
