@@ -156,3 +156,25 @@ alter publication supabase_realtime add table public.events;
 
 -- Dienstliste pro Event
 alter table public.events add column if not exists dienste jsonb not null default '[]';
+
+-- Lehrgänge
+create table if not exists public.lehrgaenge (
+  id uuid primary key default gen_random_uuid(),
+  titel text not null, status text, von date not null, bis date, ort text, nr text,
+  teilnehmer uuid[] not null default '{}', notiz text,
+  geaendert timestamptz not null default now()
+);
+alter table public.lehrgaenge enable row level security;
+drop policy if exists "lesen" on public.lehrgaenge;
+drop policy if exists "anlegen" on public.lehrgaenge;
+drop policy if exists "ändern" on public.lehrgaenge;
+drop policy if exists "löschen" on public.lehrgaenge;
+create policy "lesen" on public.lehrgaenge for select to authenticated using (public.darf_lesen());
+create policy "anlegen" on public.lehrgaenge for insert to authenticated with check (public.darf_schreiben());
+create policy "ändern" on public.lehrgaenge for update to authenticated using (public.darf_schreiben()) with check (public.darf_schreiben());
+create policy "löschen" on public.lehrgaenge for delete to authenticated using (public.darf_schreiben());
+grant select, insert, update, delete on public.lehrgaenge to authenticated;
+do $$ begin
+  alter publication supabase_realtime add table public.lehrgaenge;
+exception when duplicate_object then null;
+end $$;
