@@ -28,14 +28,14 @@ Den Ordner so wie er ist veröffentlichen, z. B.:
 ### 3. Erste Anmeldung
 - Das **erste Konto**, das sich registriert, wird automatisch **Admin**.
 - Alle weiteren Konten warten auf Freigabe. Der Admin vergibt unter **Einstellungen → Benutzer & Rechte** die Rolle
-  *Schreiben* (alles eintragen und hochladen) oder *Nur lesen*.
+  *Führungskraft* (alles eintragen und hochladen) oder *Mitglied* (nur ansehen).
 
 ## Rollen
 | Rolle | Darf |
 |---|---|
 | Admin | alles, dazu Einstellungen und Benutzer verwalten |
-| Schreiben | Mitglieder, Übungen, Termine, Einsätze, Dokumente anlegen, ändern, löschen |
-| Nur lesen | alles ansehen und Dokumente lesen |
+| Führungskraft | Mitglieder, Übungen, Termine, Einsätze, Dokumente anlegen, ändern, löschen |
+| Mitglied | alles ansehen und Dokumente lesen |
 | Wartet auf Freigabe | nichts |
 
 ## Lokal ansehen
